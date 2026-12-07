@@ -48,15 +48,17 @@ unzip -qo patches-0.10.0.mpp extensions/shared.mpe -d /tmp/chk
 strings /tmp/chk/extensions/shared.mpe | grep BackupHealth
 ```
 
-## Infrastructure note — hosted runners
+## Infrastructure note — hosted runners (resolved)
 
-From 2026-12-07 ~15:56 UTC, hosted GitHub Actions jobs on this account fail in ~3 seconds with
-`runner_name=""`, zero steps, for both `CI` and `Release` — a scheduling-level block (not a code
-failure; the same commits pass every regression suite locally: 193 security + 154 fix checks).
-The repository was made public, which did not clear it. Resolution is account-side.
+Between ~15:56 and 16:01 UTC on 2026-12-07, hosted jobs failed in ~3 s with
+`runner_name=""` and zero steps (scheduling-level, not a code failure) while the repository was
+private. Public repositories get free standard runners, and the jobs recovered once the repo was
+made public: the runs after 16:01 UTC show real runners (`GitHub Actions 1000002221/2222`) with
+9 and 16 executed steps and `success` conclusions.
 
-Until then, releases are produced with `scripts/colab/release_from_colab.py` (bump → build →
-bundle metadata → tag → release → upload assets). `v0.11.0` was shipped this way and verified.
+Current state: `CI` and `Release` run normally on GitHub-hosted runners. The Colab release runner
+(`scripts/colab/release_from_colab.py`) remains available as a fallback for heavy/nightly builds
+and for publishing when hosted capacity is unavailable.
 
 ## Blocked work — needs a stock APK
 
