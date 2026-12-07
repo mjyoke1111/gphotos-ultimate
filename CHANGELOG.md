@@ -1,3 +1,9 @@
+## [0.10.0](https://github.com/mjyoke1111/gphotos-ultimate/compare/v0.9.0...v0.10.0) (2026-12-07)
+
+### ✨ New Features
+
+* **Google Photos - Backup Health:** opt-in Backup Health section with classified error console ([2e6979a](https://github.com/mjyoke1111/gphotos-ultimate/commit/2e6979a75500ed5155df129cd5d8062f043e6f76))
+
 ## [1.19.0](https://github.com/Akash-Sriram/morphe-google-photos/compare/v1.18.0...v1.19.0) (2026-12-02)
 
 ### 🐛 Bug Fixes
