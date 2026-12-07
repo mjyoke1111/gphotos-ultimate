@@ -12,6 +12,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import java.util.List;
+import java.util.Map;
 
 import app.morphe.extension.shared.patches.PhenotypeFlagManager;
 import app.morphe.extension.shared.patches.PhenotypeFlagManager.Theme;
@@ -39,8 +40,20 @@ public final class BackupHealthScreen {
         layout.setPadding(padH, (int) (4 * density), padH, (int) (12 * density));
 
         TextView status = new TextView(activity);
-        status.setText("Profile: " + BackupHealth.profileLabel()
-                + "  ·  Errors: " + failures.size());
+        Map<String, Integer> byCat = BackupFailureParser.summarizeByCategory(failures);
+        StringBuilder statusLine = new StringBuilder();
+        statusLine.append("Profile: ").append(BackupHealth.profileLabel())
+                .append("  ·  Errors: ").append(failures.size());
+        if (!byCat.isEmpty()) {
+            statusLine.append('\n');
+            boolean first = true;
+            for (Map.Entry<String, Integer> e : byCat.entrySet()) {
+                if (!first) statusLine.append("  ·  ");
+                first = false;
+                statusLine.append(e.getKey()).append(": ").append(e.getValue());
+            }
+        }
+        status.setText(statusLine.toString());
         status.setTextSize(13f);
         status.setTextColor(theme.textSecondary);
         layout.addView(status);

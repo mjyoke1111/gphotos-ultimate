@@ -535,6 +535,8 @@ public class Utils {
         app.morphe.extension.shared.patches.DeviceSpoofHelper.init(appContext);
         seedPhenotypeEarly(appContext);
         ensureNotificationChannels(appContext);
+        // GPHU: Reconcile Full-Speed Background Network state (no-op when disabled / stock default).
+        app.morphe.extension.shared.patches.network.FullSpeedNetworkManager.init(appContext);
 
         AppLanguage language = BaseSettings.MORPHE_LANGUAGE.get();
         if (language != AppLanguage.DEFAULT) {

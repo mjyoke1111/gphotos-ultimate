@@ -6,16 +6,11 @@ import android.content.SharedPreferences;
 import app.morphe.extension.shared.patches.PhenotypeFlagManager;
 
 /**
- * Comfort & Cleanup — declutter toggles.
+ * Comfort & Cleanup — curated declutter toggles backed by registered Phenotype flags.
  *
- * <p>Each toggle flips a single Phenotype flag that the app gates a noisy surface on
- * (Memories Explore lane, Photo Puzzle card, Create-tab hero banner, suggestion chips).
- * The flag ids are the ones already registered in {@code PhotoFlagsRegistry}, so the
- * mechanism is exactly the one the in-app Flag Manager uses — no new injection path.
- *
- * <p>Stock-first contract: nothing is written until the user toggles something. Turning a
- * toggle back off removes the override instead of writing the stock value, so the app
- * returns to whatever Google ships.
+ * <p>Every flag ID below is verified in {@code PhotoFlagsRegistry} / {@code FLAGS_348_CLASSIFICATION.md}.
+ * Stock-first contract: nothing is written until the user explicitly toggles a filter. Turning a
+ * toggle back off removes the override so Google Photos reverts cleanly to stock defaults.
  */
 public final class ComfortCleanup {
 
@@ -23,10 +18,26 @@ public final class ComfortCleanup {
     public static final String FLAG_MEMORIES_EXPLORE = "45763041";
     /** Memories: "Photo Puzzle — Let's play" mini-game card. */
     public static final String FLAG_PHOTO_PUZZLE = "45762615";
-    /** Create tab: dynamic hero banner. */
+    /** Create tab: rotating storefront hero banner. */
     public static final String FLAG_HERO_BANNER = "45754250";
     /** Create tab: quick-action suggestion chips. */
     public static final String FLAG_SUGGESTION_CHIPS = "45774010";
+    /** Create tab: Made For You promo carousel & suggestions shelf. */
+    public static final String FLAG_MFY_PROMO_SHELF = "45815129";
+    /** Account avatar: Google One subscriber ring highlight. */
+    public static final String FLAG_GOOGLE_ONE_RING = "45531621";
+    /** Account avatar: Google One blue aura subscriber ring. */
+    public static final String FLAG_BLUE_AURA_RING = "45781251";
+
+    public static final String[] ALL_DECLUTTER_FLAGS = new String[]{
+            FLAG_MEMORIES_EXPLORE,
+            FLAG_PHOTO_PUZZLE,
+            FLAG_HERO_BANNER,
+            FLAG_SUGGESTION_CHIPS,
+            FLAG_MFY_PROMO_SHELF,
+            FLAG_GOOGLE_ONE_RING,
+            FLAG_BLUE_AURA_RING
+    };
 
     private ComfortCleanup() {
     }
@@ -55,10 +66,33 @@ public final class ComfortCleanup {
         }
     }
 
+    public static int activeCount(Context context) {
+        int count = 0;
+        for (String flag : ALL_DECLUTTER_FLAGS) {
+            if (isQuiet(context, flag)) {
+                count++;
+            }
+        }
+        return count;
+    }
+
     public static boolean anyActive(Context context) {
-        return isQuiet(context, FLAG_MEMORIES_EXPLORE)
-                || isQuiet(context, FLAG_PHOTO_PUZZLE)
-                || isQuiet(context, FLAG_HERO_BANNER)
-                || isQuiet(context, FLAG_SUGGESTION_CHIPS);
+        return activeCount(context) > 0;
+    }
+
+    public static void clearAll(Context context) {
+        SharedPreferences.Editor edit = PhenotypeFlagManager.getPrefs(context).edit();
+        for (String flag : ALL_DECLUTTER_FLAGS) {
+            edit.remove(flag);
+        }
+        edit.apply();
+    }
+
+    public static String getSummary(Context context) {
+        int count = activeCount(context);
+        if (count == 0) {
+            return "Off — stock Google Photos surfaces";
+        }
+        return count + " of " + ALL_DECLUTTER_FLAGS.length + " declutter filters active";
     }
 }

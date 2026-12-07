@@ -48,8 +48,13 @@ import app.morphe.extension.shared.patches.PhotosOnlyBackupFilter;
 import app.morphe.extension.shared.patches.PhotosTimelineFilter;
 import app.morphe.extension.shared.patches.backup.health.BackupHealth;
 import app.morphe.extension.shared.patches.backup.health.BackupHealthScreen;
+import app.morphe.extension.shared.patches.backup.health.QuotaLedgerScreen;
 import app.morphe.extension.shared.patches.comfort.ComfortCleanup;
+import app.morphe.extension.shared.patches.comfort.ComfortCleanupScreen;
+import app.morphe.extension.shared.patches.developer.FlagSnapshotScreen;
 import app.morphe.extension.shared.patches.flags.PhotoFlagsRegistry;
+import app.morphe.extension.shared.patches.network.FullSpeedNetworkManager;
+import app.morphe.extension.shared.patches.network.FullSpeedNetworkScreen;
 import app.morphe.extension.shared.patches.toolkit.NativeToolkitDialog;
 
 /**
@@ -65,7 +70,7 @@ import app.morphe.extension.shared.patches.toolkit.NativeToolkitDialog;
 public final class MorpheSettingsScreen {
 
     private static final String MORPHE_VERSION = "v" + app.morphe.extension.shared.Utils.getPatchesReleaseVersion();
-    private static final String GITHUB_URL = "https://github.com/Akash-Sriram/morphe-google-photos";
+    private static final String GITHUB_URL = "https://github.com/mjyoke1111/gphotos-ultimate";
 
     private MorpheSettingsScreen() {}
 
@@ -295,6 +300,9 @@ public final class MorpheSettingsScreen {
 
         chipsRow.addView(createMiniChip(activity, density, theme, 
                 "Backup: " + DeviceSpoofHelper.getProfileChipName()));
+        final TextView speedChip = createMiniChip(activity, density, theme,
+                FullSpeedNetworkManager.getChipLabel(activity));
+        chipsRow.addView(speedChip);
         chipsRow.addView(createMiniChip(activity, density, theme,
                 "Bar: " + FloatingTabBarHelper.getModeChipName(activity)));
         chipsRow.addView(createMiniChip(activity, density, theme, "Flags: " + activeOverrides + " active"));
@@ -337,6 +345,67 @@ public final class MorpheSettingsScreen {
         content.addView(backupGroup);
 
         // ─────────────────────────────────────────────────────────────────────
+        // 1.55. Full-Speed Background Network (Ultimate) — opt-in, default OFF.
+        // ─────────────────────────────────────────────────────────────────────
+        content.addView(createSectionHeader(activity, density, theme, "Network & Transfer Speed"));
+        LinearLayout speedGroup = createCardContainer(activity, density, theme);
+
+        final TextView[] speedScheduleSubRef = new TextView[1];
+        final Switch[] speedMasterSwitchRef = new Switch[1];
+        final boolean[] suppressSpeedSwitchCb = new boolean[]{ false };
+
+        LinearLayout speedSwitchRow = createSwitchPreferenceItem(activity, density, theme,
+                "quantum_gm_ic_cloud_upload_vd_theme_24",
+                MaterialVectorDrawable.TYPE_SYNC,
+                "Full-Speed Background Network",
+                "Prevents Android background throttling so uploads & downloads stay fast when unfocused",
+                FullSpeedNetworkManager.isEnabled(activity),
+                (buttonView, isChecked) -> {
+                    if (suppressSpeedSwitchCb[0]) return;
+                    FullSpeedNetworkManager.setEnabled(activity, isChecked);
+                    speedChip.setText(FullSpeedNetworkManager.getChipLabel(activity));
+                    if (speedScheduleSubRef[0] != null) {
+                        speedScheduleSubRef[0].setText(FullSpeedNetworkManager.getScheduleSummary(activity));
+                    }
+                    Toast.makeText(activity, isChecked
+                                    ? "Full-Speed Background Network: ON (" + FullSpeedNetworkManager.getScheduleSummary(activity) + ")"
+                                    : "Full-Speed Background Network: OFF (stock Android throttling)",
+                            Toast.LENGTH_SHORT).show();
+                });
+        if (speedSwitchRow.getChildCount() >= 3 && speedSwitchRow.getChildAt(2) instanceof Switch) {
+            speedMasterSwitchRef[0] = (Switch) speedSwitchRow.getChildAt(2);
+        }
+        speedGroup.addView(speedSwitchRow);
+
+        speedGroup.addView(createItemDivider(activity, density, theme));
+
+        LinearLayout speedScheduleRow = createPreferenceItem(activity, density, theme,
+                "quantum_gm_ic_schedule_vd_theme_24",
+                MaterialVectorDrawable.TYPE_TUNE,
+                "Speed Schedule & Guards",
+                FullSpeedNetworkManager.getScheduleSummary(activity),
+                () -> FullSpeedNetworkScreen.showConfigDialog(activity, theme, () -> {
+                    speedChip.setText(FullSpeedNetworkManager.getChipLabel(activity));
+                    if (speedScheduleSubRef[0] != null) {
+                        speedScheduleSubRef[0].setText(FullSpeedNetworkManager.getScheduleSummary(activity));
+                    }
+                    if (speedMasterSwitchRef[0] != null) {
+                        suppressSpeedSwitchCb[0] = true;
+                        speedMasterSwitchRef[0].setChecked(FullSpeedNetworkManager.isEnabled(activity));
+                        suppressSpeedSwitchCb[0] = false;
+                    }
+                }));
+        if (speedScheduleRow.getChildCount() >= 2 && speedScheduleRow.getChildAt(1) instanceof LinearLayout) {
+            LinearLayout col = (LinearLayout) speedScheduleRow.getChildAt(1);
+            if (col.getChildCount() >= 2 && col.getChildAt(1) instanceof TextView) {
+                speedScheduleSubRef[0] = (TextView) col.getChildAt(1);
+            }
+        }
+        speedGroup.addView(speedScheduleRow);
+
+        content.addView(speedGroup);
+
+        // ─────────────────────────────────────────────────────────────────────
         // 1.6. Backup Health (Ultimate) — opt-in, default OFF.
         // ─────────────────────────────────────────────────────────────────────
         content.addView(createSectionHeader(activity, density, theme, "Backup Health"));
@@ -346,12 +415,12 @@ public final class MorpheSettingsScreen {
                 "quantum_gm_ic_diagnostics_vd_theme_24",
                 MaterialVectorDrawable.TYPE_DIAGNOSTICS,
                 "Backup Health",
-                "Diagnostics for failed uploads — stock Photos behaviour is unchanged while off",
+                "Diagnostics for failed uploads and local pipeline ledger — stock while off",
                 BackupHealth.isEnabled(activity),
                 (buttonView, isChecked) -> {
                     BackupHealth.setEnabled(activity, isChecked);
                     Toast.makeText(activity, isChecked
-                                    ? "Backup Health: ON — backup errors are now tracked here"
+                                    ? "Backup Health: ON — pipeline ledger and error console active"
                                     : "Backup Health: OFF",
                             Toast.LENGTH_SHORT).show();
                 }));
@@ -374,6 +443,15 @@ public final class MorpheSettingsScreen {
                     BackupHealthScreen.showConsole(activity, theme);
                 }));
 
+        healthGroup.addView(createItemDivider(activity, density, theme));
+
+        healthGroup.addView(createPreferenceItem(activity, density, theme,
+                "quantum_gm_ic_verified_vd_theme_24",
+                MaterialVectorDrawable.TYPE_CHECK,
+                "Pipeline & Storage Ledger",
+                "Verify spoofed profile, GmsCore binding, local/cloud counts, and Doze status",
+                () -> QuotaLedgerScreen.showLedgerAndSelfCheck(activity, theme)));
+
         content.addView(healthGroup);
 
         // ─────────────────────────────────────────────────────────────────────
@@ -382,47 +460,24 @@ public final class MorpheSettingsScreen {
         content.addView(createSectionHeader(activity, density, theme, "Comfort & Cleanup"));
         LinearLayout comfortGroup = createCardContainer(activity, density, theme);
 
-        comfortGroup.addView(createSwitchPreferenceItem(activity, density, theme,
+        final TextView[] comfortSubRef = new TextView[1];
+        LinearLayout comfortRow = createPreferenceItem(activity, density, theme,
                 "quantum_gm_ic_auto_awesome_vd_theme_24",
                 MaterialVectorDrawable.TYPE_PRESETS,
-                "Quiet Memories Explore",
-                "Hides the stacked Reels-style Explore card in the Memories carousel",
-                ComfortCleanup.isQuiet(activity, ComfortCleanup.FLAG_MEMORIES_EXPLORE),
-                (buttonView, isChecked) ->
-                        ComfortCleanup.setQuiet(activity, ComfortCleanup.FLAG_MEMORIES_EXPLORE, isChecked)));
-
-        comfortGroup.addView(createItemDivider(activity, density, theme));
-
-        comfortGroup.addView(createSwitchPreferenceItem(activity, density, theme,
-                "quantum_gm_ic_tune_vd_theme_24",
-                MaterialVectorDrawable.TYPE_TUNE,
-                "Hide Photo Puzzle card",
-                "Removes the \"Let's play\" mini-game card from Memories",
-                ComfortCleanup.isQuiet(activity, ComfortCleanup.FLAG_PHOTO_PUZZLE),
-                (buttonView, isChecked) ->
-                        ComfortCleanup.setQuiet(activity, ComfortCleanup.FLAG_PHOTO_PUZZLE, isChecked)));
-
-        comfortGroup.addView(createItemDivider(activity, density, theme));
-
-        comfortGroup.addView(createSwitchPreferenceItem(activity, density, theme,
-                "quantum_gm_ic_grid_vd_theme_24",
-                MaterialVectorDrawable.TYPE_GRID,
-                "Hide Create-tab banner",
-                "Removes the rotating hero banner at the top of the Create tab",
-                ComfortCleanup.isQuiet(activity, ComfortCleanup.FLAG_HERO_BANNER),
-                (buttonView, isChecked) ->
-                        ComfortCleanup.setQuiet(activity, ComfortCleanup.FLAG_HERO_BANNER, isChecked)));
-
-        comfortGroup.addView(createItemDivider(activity, density, theme));
-
-        comfortGroup.addView(createSwitchPreferenceItem(activity, density, theme,
-                "quantum_gm_ic_close_vd_theme_24",
-                MaterialVectorDrawable.TYPE_CLOSE,
-                "Hide suggestion chips",
-                "Removes the quick-action pill row above creation tools",
-                ComfortCleanup.isQuiet(activity, ComfortCleanup.FLAG_SUGGESTION_CHIPS),
-                (buttonView, isChecked) ->
-                        ComfortCleanup.setQuiet(activity, ComfortCleanup.FLAG_SUGGESTION_CHIPS, isChecked)));
+                "Quiet Google Photos",
+                ComfortCleanup.getSummary(activity) + " — tap to configure declutter filters",
+                () -> ComfortCleanupScreen.showDeclutterDialog(activity, theme, () -> {
+                    if (comfortSubRef[0] != null) {
+                        comfortSubRef[0].setText(ComfortCleanup.getSummary(activity) + " — tap to configure declutter filters");
+                    }
+                }));
+        if (comfortRow.getChildCount() >= 2 && comfortRow.getChildAt(1) instanceof LinearLayout) {
+            LinearLayout col = (LinearLayout) comfortRow.getChildAt(1);
+            if (col.getChildCount() >= 2 && col.getChildAt(1) instanceof TextView) {
+                comfortSubRef[0] = (TextView) col.getChildAt(1);
+            }
+        }
+        comfortGroup.addView(comfortRow);
 
         content.addView(comfortGroup);
 
@@ -476,6 +531,15 @@ public final class MorpheSettingsScreen {
                 "Curated Presets",
                 "Apply recommended configurations (Ultra Pixel, Modern UI)",
                 () -> PhenotypeFlagManager.showCuratedPresetsDialog(activity, null)));
+
+        flagsGroup.addView(createItemDivider(activity, density, theme));
+
+        flagsGroup.addView(createPreferenceItem(activity, density, theme,
+                "quantum_gm_ic_history_vd_theme_24",
+                MaterialVectorDrawable.TYPE_CLIPBOARD,
+                "Flag Snapshots & Diff",
+                "Save, diff with risk labels, and roll back Phenotype flag experiments in one tap",
+                () -> FlagSnapshotScreen.showSnapshotsDialog(activity, theme)));
 
         flagsGroup.addView(createItemDivider(activity, density, theme));
 
@@ -588,8 +652,8 @@ public final class MorpheSettingsScreen {
         aboutGroup.addView(createPreferenceItem(activity, density, theme,
                 "quantum_gm_ic_info_vd_theme_24",
                 MaterialVectorDrawable.TYPE_TAG,
-                "Morphe for Google Photos",
-                MORPHE_VERSION + " • Open source enhancements suite",
+                "GPhotos Ultimate",
+                MORPHE_VERSION + " • Based on Morphe Google Photos (GPL-3.0)",
                 null));
 
         aboutGroup.addView(createItemDivider(activity, density, theme));
