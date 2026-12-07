@@ -14,12 +14,12 @@ group = "app.morphe"
 
 patches {
     about {
-        name = "MGP Patch"
-        description = "Advanced Google Photos patches featuring decoupled DCIM, independent folder backup control, native Morphe Toolkit, AMOLED dark theme, and GmsCore support."
-        source = "https://github.com/Akash-Sriram/morphe-google-photos"
-        author = "Akash Sriram"
-        contact = "https://github.com/Akash-Sriram/morphe-google-photos/issues"
-        website = "https://github.com/Akash-Sriram/morphe-google-photos"
+        name = "GPhotos Ultimate"
+        description = "Everything MGP Patch provides — unlimited unmetered backup, decoupled DCIM, independent folder backup control, native Morphe Toolkit, AMOLED dark theme, on-device AI seeding, and GmsCore support — plus new opt-in sections: Backup Health, Storage Rescue, Library Power, Comfort & Cleanup, and Automation. Stock-first: nothing changes until you toggle it."
+        source = "https://github.com/mjyoke1111/gphotos-ultimate"
+        author = "mjyoke1111"
+        contact = "https://github.com/mjyoke1111/gphotos-ultimate/issues"
+        website = "https://github.com/mjyoke1111/gphotos-ultimate"
         license = "GNU General Public License v3.0, with additional GPL section 7 requirements"
     }
 }
