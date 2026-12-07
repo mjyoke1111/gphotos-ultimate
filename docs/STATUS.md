@@ -11,6 +11,7 @@ Updated by hand at each milestone; automated detail lives in the GitHub Releases
 | `v0.10.0-dev.1` | `dev` prerelease | `patches-0.10.0-dev.1.mpp`, `SHA256SUMS` | First dev-channel build of the Ultimate line. |
 | `v0.10.0` | `main` stable | `patches-0.10.0.mpp`, `SHA256SUMS` | Backup Health v1 (observability). |
 | `v0.11.0` | `main` stable | `patches-0.11.0.mpp`, `SHA256SUMS` | Comfort & Cleanup declutter toggles (4 flag-backed). Released via the Colab runner. |
+| `v0.11.1` | `main` stable | `patches-0.11.1.mpp`, `SHA256SUMS` | Honesty pass: README shipped-vs-planned ledger, non-functional retry toggle removed. |
 
 Version numbers are computed by semantic-release from conventional commits since the
 previous tag. `dev` publishes prereleases, `main` publishes stable releases.
@@ -37,6 +38,7 @@ previous tag. `dev` publishes prereleases, `main` publishes stable releases.
 | New code actually ships | `extensions/shared.mpe` inside the bundle contains `BackupHealth`, `BackupHealthScreen` symbols |
 | Release pipeline self-versioning | `v0.9.0` → `v0.10.0-dev.1` / `v0.10.0` from `feat(...)` commit, no manual tag |
 | Colab factory | `scripts/colab/build_factory.ipynb` produced a byte-identical-class `.mpp` on a fresh Colab VM (JDK 17 path) |
+| Factory notebook executed headless | `jupyter nbconvert --execute` returned `rc=0`, 11/11 cells ran, artifact assertions passed (2026-12-07) |
 
 Reproduce the bundle check:
 
