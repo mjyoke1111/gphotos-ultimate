@@ -10,6 +10,7 @@ Updated by hand at each milestone; automated detail lives in the GitHub Releases
 | `v0.9.0` | baseline tag | — | MGP feature parity + factory bootstrap. No release. |
 | `v0.10.0-dev.1` | `dev` prerelease | `patches-0.10.0-dev.1.mpp`, `SHA256SUMS` | First dev-channel build of the Ultimate line. |
 | `v0.10.0` | `main` stable | `patches-0.10.0.mpp`, `SHA256SUMS` | Backup Health v1 (observability). |
+| `v0.11.0` | `main` stable | `patches-0.11.0.mpp`, `SHA256SUMS` | Comfort & Cleanup declutter toggles (4 flag-backed). Released via the Colab runner. |
 
 Version numbers are computed by semantic-release from conventional commits since the
 previous tag. `dev` publishes prereleases, `main` publishes stable releases.
@@ -44,6 +45,16 @@ unzip -l patches-0.10.0.mpp | grep -E 'shared\.mpe|MANIFEST'
 unzip -qo patches-0.10.0.mpp extensions/shared.mpe -d /tmp/chk
 strings /tmp/chk/extensions/shared.mpe | grep BackupHealth
 ```
+
+## Infrastructure note — hosted runners
+
+From 2026-12-07 ~15:56 UTC, hosted GitHub Actions jobs on this account fail in ~3 seconds with
+`runner_name=""`, zero steps, for both `CI` and `Release` — a scheduling-level block (not a code
+failure; the same commits pass every regression suite locally: 193 security + 154 fix checks).
+The repository was made public, which did not clear it. Resolution is account-side.
+
+Until then, releases are produced with `scripts/colab/release_from_colab.py` (bump → build →
+bundle metadata → tag → release → upload assets). `v0.11.0` was shipped this way and verified.
 
 ## Blocked work — needs a stock APK
 
