@@ -48,6 +48,9 @@ jobs:
       - name: Fix regression checks
         run: sh tests/fixes/run.sh
 
+      - name: Ultimate feature checks
+        run: sh tests/ultimate/run.sh
+
       - name: Validate generated metadata
         run: |
           set -euo pipefail

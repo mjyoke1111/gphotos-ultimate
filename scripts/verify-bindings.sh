@@ -7,16 +7,17 @@
 #
 # Defaults:
 #   MPP: latest patches/build/libs/patches-*.mpp
-#   APKs: /home/akashsriram/Projects/Morphe/stock_apks/com.google.android.apps.photos_*.apk
-#   CLI:  $MORPHE_CLI or /home/akashsriram/Projects/Morphe/scripts/morphe-cli.sh
+#   APKs: $STOCK_APK_DIR or <repo>/stock_apks/com.google.android.apps.photos_*.apk
+#   CLI:  $MORPHE_CLI or morphe-cli on PATH
 
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-MORPHE_CLI="${MORPHE_CLI:-/home/akashsriram/Projects/Morphe/scripts/morphe-cli.sh}"
+MORPHE_CLI="${MORPHE_CLI:-$(command -v morphe-cli || true)}"
+STOCK_APK_DIR="${STOCK_APK_DIR:-$REPO_ROOT/stock_apks}"
 
-if [[ ! -x "$MORPHE_CLI" ]]; then
-    echo "ERROR: morphe-cli.sh not found or not executable at $MORPHE_CLI" >&2
+if [[ -z "$MORPHE_CLI" || ! -x "$MORPHE_CLI" ]]; then
+    echo "ERROR: morphe-cli not found or not executable (set MORPHE_CLI env var)" >&2
     exit 1
 fi
 
@@ -39,7 +40,7 @@ if [[ $# -ge 1 ]]; then
 else
     while IFS= read -r f; do
         APKS+=("$f")
-    done < <(ls -1 /home/akashsriram/Projects/Morphe/stock_apks/com.google.android.apps.photos_*.apk 2>/dev/null | sort)
+    done < <(ls -1 "$STOCK_APK_DIR"/*photos*.apk 2>/dev/null | sort)
 fi
 
 if [[ ${#APKS[@]} -eq 0 ]]; then

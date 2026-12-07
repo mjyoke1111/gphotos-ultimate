@@ -1,8 +1,10 @@
 package app.morphe.extension.shared.patches.backup.health;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * Parses MORPHE_BACKUP diagnostic lines into classified backup failures.
@@ -61,6 +63,22 @@ public final class BackupFailureParser {
             out.add(new Failure(line, classify(lower), extractDetail(line)));
         }
         return out;
+    }
+
+    /**
+     * Groups parsed failures into a deterministic category → count map.
+     */
+    public static Map<String, Integer> summarizeByCategory(List<Failure> failures) {
+        Map<String, Integer> counts = new LinkedHashMap<>();
+        if (failures == null) {
+            return counts;
+        }
+        for (Failure f : failures) {
+            if (f == null || f.category == null) continue;
+            Integer cur = counts.get(f.category);
+            counts.put(f.category, cur == null ? 1 : cur + 1);
+        }
+        return counts;
     }
 
     static String classify(String lowerLine) {

@@ -33,11 +33,18 @@ public class PhotosBackupHelper {
 
     public static void logBackupError(String message, Throwable t) {
         try {
+            String full = (t != null && t.getMessage() != null)
+                    ? message + ": " + t.getMessage()
+                    : String.valueOf(message);
             if (t != null) {
-                android.util.Log.e(BACKUP_TAG, message + ": " + t.getMessage(), t);
+                android.util.Log.e(BACKUP_TAG, full, t);
             } else {
-                android.util.Log.e(BACKUP_TAG, message);
+                android.util.Log.e(BACKUP_TAG, full);
             }
+            // GPHU: Feed sanitized error into LogBufferManager so Backup Health surfaces real backup errors.
+            String safe = app.morphe.extension.shared.diagnostics.DiagnosticRedactor.sanitize(full);
+            app.morphe.extension.shared.settings.preference.LogBufferManager.appendToLogBuffer(
+                    "E/" + BACKUP_TAG + ": " + safe);
         } catch (Throwable ignored) {}
     }
 
