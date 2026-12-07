@@ -1,18 +1,37 @@
-# Morphe Google Photos (MGP)
+# gphotos-ultimate
 
-[![Dev Release](https://img.shields.io/github/v/release/Akash-Sriram/morphe-google-photos?include_prereleases&label=Dev%20Release&color=blue)](https://github.com/Akash-Sriram/morphe-google-photos/releases)
-[![License: GPL-3.0](https://img.shields.io/badge/License-GPL%20v3.0-green.svg)](https://www.gnu.org/licenses/gpl-3.0)
+[![Dev Release](https://img.shields.io/github/v/release/mjyoke1111/gphotos-ultimate?include_prereleases&label=Dev%20Release&color=blue)](https://github.com/mjyoke1111/gphotos-ultimate/releases)
+[![License: GPL-3.0](https://img.shields.io/badge/License-GPL%20v3.0-green.svg)](LICENSE)
 
-**MGP Patch** brings unlimited unmetered Pixel backup, GmsCore/MicroG non-root support, on-device AI model seeding, and in-app flag controls to **Google Photos** — derived from [RookieEnough/De-Vanced](https://github.com/RookieEnough/De-Vanced).
+**It's your Google Photos — exactly as Google made it, until you decide otherwise.**
 
-[📦 Ready-to-Install APKs](https://github.com/Akash-Sriram/GooglePhotos-Patched/releases) &nbsp;&bull;&nbsp; [🩹 Latest Patch Bundle (.mpp)](https://github.com/Akash-Sriram/morphe-google-photos/releases) &nbsp;&bull;&nbsp; [📖 Architecture Knowledge](docs/GOOGLE_PHOTOS_KNOWLEDGE.md)
+A Morphe-compatible patch bundle for Google Photos. Install it, sign in, and unlimited unmetered backup just works — out of the box, zero setup. Everything else stays stock until you turn it on yourself, live, in Morphe Settings.
+
+[📦 Patch Bundle (.mpp)](https://github.com/mjyoke1111/gphotos-ultimate/releases) &nbsp;&bull;&nbsp; [📖 Architecture](docs/ARCHITECTURE.md) &nbsp;&bull;&nbsp; [📐 Feature Specs](docs/specs/) &nbsp;&bull;&nbsp; [📜 NOTICE](NOTICE.md) &nbsp;&bull;&nbsp; [🗒️ Patch List](PATCHES.md)
+
+---
+
+## 🚀 Install — Three Steps, Zero Setup
+
+1. **Patch** — open [Morphe Manager](https://github.com/MorpheApp), select Google Photos, apply this bundle (`gphotos-ultimate`). Defaults are safe: stock behavior plus the invisible plumbing that makes unlimited backup work.
+2. **Sign in** — Morphe Manager auto-checks for GmsCore/MicroG; with it installed, log into your Google account inside the patched app. No root required.
+3. **Back up** — Photos backs up every photo and video at **0 bytes quota** via the Pixel pipeline. Done.
+
+<details>
+<summary><b>🔍 What "zero setup" means</b></summary>
+
+* The default profile spoofs a Pixel XL identity for unmetered Original Quality backup. This is the only always-on behavior beyond stock.
+* Every other capability — themes, tooling, and all six Ultimate sections below — is **opt-in, default OFF**, and toggled live in Morphe Settings without re-patching.
+* If you ever turn everything off, the app is functionally identical to stock Google Photos.
+
+</details>
 
 ---
 
 ## 🎯 Supported Google Photos Versions
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.19.0](https://github.com/Akash-Sriram/morphe-google-photos/releases/tag/v1.19.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**4 patches** across **1 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.19.0](https://github.com/mjyoke1111/gphotos-ultimate/releases)&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**4 patches** across **1 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
@@ -35,97 +54,146 @@
 
 ---
 
-## 🧩 The 4 Consolidated Patches
+## 🧩 Everything From Morphe Google Photos — Kept
 
-Starting with `v1.19.0-dev`, all fragmented patches are unified into **4 user-visible patches**. Permanent patch-time decisions are eliminated — all behavioral settings are controlled dynamically inside **Morphe Settings**:
+Ultimate is a superset: 100% of [Morphe Google Photos (MGP)](https://github.com/Akash-Sriram/morphe-google-photos) is intact.
 
 | Patch | Default | Description |
 |---|:---:|---|
-| **Morphe Core** | `ON` | Master engine: backup identity spoofing, DCIM folder decoupling, on-device AI seeding, Phenotype flag manager, and Material 3 Morphe Settings. |
-| **AMOLED dark theme** | `ON` | Pure pitch-black (`#000000`) surfaces for OLED displays while preserving clean light theme. |
-| **GmsCore support** | `ON` | Universal MicroG / non-root operation, push notifications channel, and synchronized account avatar bridge. |
-| **Custom branding** | `OFF` | Renames the launcher title and application icon to custom Morphe branding. |
+| **Morphe Core** | `ON` | The invisible engine: unlimited-backup identity spoofing (Pixel XL / Pixel 5 / Original Device profiles, live-switchable), per-folder backup toggles for every device folder, on-device AI model seeding, an in-app experimental-flag manager with vetted presets, and the Material 3 Morphe Settings screen. |
+| **AMOLED dark theme** | `ON` | Pure pitch-black (`#000000`) surfaces for OLED displays, clean light theme preserved. |
+| **GmsCore support** | `ON` | Non-root MicroG operation, push notifications for background uploads, synced account avatars. |
+| **Custom branding** | `OFF` | Renames launcher title and icon to Morphe branding. |
 
----
-
-## 🚀 Key Features
-
-### 🔄 Dynamic Backup Profiles & Video Boost Passthrough
-* Switch instantly between **Pixel XL** (unmetered Original Quality), **Pixel 5** (unmetered Storage Saver), or **Original Device** from Morphe Settings without re-patching.
-* **Auto-Sync Mode**: Automatically switches spoofed profile based on chosen backup quality in Photos settings.
+Plus: dynamic backup profiles with auto-sync mode, Video Boost passthrough for Pixel 8/9 Pro users, creation interception that exports Made-For-You items locally with original timestamps (so they re-backup at 0 bytes), and the embedded **Google-Photos-Toolkit** utilities (batch creation downloader, local dedup, media filtering, storage/cache cleaner, safe offload exporter).
 
 <details>
-<summary><b>Details: How Video Boost Passthrough works for Pixel 8/9 Pro users</b></summary>
+<summary><b>⚠️ Nuances inherited from MGP (server-side limits)</b></summary>
 
-Switching to the **Original Device (Disabled)** profile restores your physical device identity (`Build.MODEL`, `Build.DEVICE`). Genuine Pixel users can upload raw files for server-side **Video Boost** and **Night Sight Video** cloud processing, then switch back to **Pixel XL** to back up the resulting video permanently with zero quota usage.
-</details>
+* **Cloud-rendered creations** — Google's server renderer debits real quota. Ultimate intercepts and exports them locally to `Pictures/Google Photos` with original EXIF, then backs them up through the Pixel pipeline at 0 bytes.
+* **Video Boost / Night Sight Video** — only processed for eligible physical devices. Switch to Original Device for the upload, switch back to Pixel XL after the boost completes.
+* **"Free up space" percentage** — measures whole-device storage, not spoofed Pixel capacity.
 
-### ⚡ Bytecode-Level Identity Spoofing (Android 12 – 16)
-* Injects `invoke-static` calls directly at the smali bytecode level, bypassing Android 12+ reflection blocks on `static final` fields to eliminate quota leakage.
-* Excludes video decoders and ExoPlayer (`Landroidx/media`, `Lcom/google/android/exoplayer2`) from spoofing to preserve hardware-accelerated 4K/60fps/HDR playback.
-
-### 📁 DCIM Decoupling & Selective Folder Backup
-* Removes the forced backup constraint on `DCIM/Camera`, granting individual backup toggles for every folder under **Collections $\rightarrow$ On this device**.
-* Intelligently routes queries in `PhotosTimelineFilter` so the main timeline remains decoupled while camera albums, cover thumbnails, and stories preview cleanly.
-* **Creation Interceptor**: Intercepts Made-For-You (MFY) cards and Stories, exporting them cleanly to **`Pictures/Google Photos`** with original EXIF capture timestamps. Once the folder's backup toggle is enabled, Google Photos backs them up through the unmetered Pixel pipeline at **0 bytes quota**.
-
-### 🎨 Material 3 Morphe Settings & Flag Manager
-* Dedicated full-screen Material 3 settings interface following system Material You and AMOLED themes.
-* Search and toggle hundreds of experimental Phenotype flags without root, or apply one-tap vetted presets (**Ultra Pixel Experience**, **Modern UI & Bento Layout**, **Floating Navigation Bar**).
-
-### 🤖 On-Device AI / ML Model Seeder
-* Automatically checks, downloads, and seeds on-device assets for **Gemini Nano**, **Magic Eraser**, **Segmentation Filters**, and **Portrait Light**.
-* Bypasses the 0MB Mobile Data Download (MDD) check and enforces stable CPU fallback on low-tier GPUs.
-
-### 🌐 Universal GmsCore / MicroG Support
-* Seamless non-root operation without proprietary Google Play Services.
-* GmsCore push notification channels for background uploads and partner sharing.
-* Synchronized Avatar Bridge rendering high-res profile photos across the toolbar, Bento disc, and account switcher.
-
-### 🛠️ Native Toolkit & Media Utilities
-* Batch creation downloader, local deduplication, and media filtering tools.
-* Storage & cache cleaner (purges thumbnail memory cache and transient download artifacts).
-* Safe Offload exporter cleanly routing exports to **`Pictures/GooglePhotos_Export`** to prevent auto-rebackup loops.
-
----
-
-## ⚠️ Nuances & Server-Side Limitations
-
-<details>
-<summary><b>1. Memories / Stories & Made-For-You Creations</b></summary>
-
-Saving creations through Google's cloud renderer triggers server-side processing on Google's backend that bypasses on-device spoofing and debits Google Drive storage quota.  
-**Solution**: MGP intercepts creations and exports them locally to `Pictures/Google Photos` with original EXIF timestamps. Enabling backup on this device folder lets Google Photos back them up through the unmetered Pixel pipeline at **0 bytes quota**.
-</details>
-
-<details>
-<summary><b>2. Video Boost & Night Sight Video</b></summary>
-
-Google's cloud GPU clusters only process Video Boost uploads for eligible physical devices. Set the profile to **Original Device (Disabled)** in Morphe Settings for the upload, then switch back to **Pixel XL** once the boost completes.
-</details>
-
-<details>
-<summary><b>3. "Free Up Space" Storage Percentage Display</b></summary>
-
-The percentage displayed on the *"Free up space"* screen measures total device storage usage across the entire phone (`/data` via `StatFs`), not spoofed Pixel capacity.
 </details>
 
 ---
 
-## 🙏 Credits & Acknowledgements
+## ⭐ What's Extra — Six New Sections, All Opt-In
 
-This project is made possible thanks to the work of open-source contributors:
+Every Ultimate addition lives in **Morphe Settings**, defaults to **OFF**, and can be toggled live without re-patching.
 
-| Project | Author | Contribution |
+| Section | One-line promise | Default |
+|---|---|:---:|
+| **Backup Health** | Find failed backups and retry them with one tap; see a verified "0 bytes used" ledger; schedule backups and set queue priority. | `OFF` |
+| **Storage Rescue** | Re-encode originals to Storage Saver with EXIF intact to reclaim quota; free up device space only after the cloud copy is checksum-verified, keeping the last N days local. | `OFF` |
+| **Library Power** | Smart albums and saved searches; embedding-based cloud duplicate finder; in-app date restorer for Takeout-style sidecars; full-library exporter with Immich/PhotoPrism migration manifest. | `OFF` |
+| **Comfort & Cleanup** | Silence Google One upsells, print-store ads, and nags; control which memory categories appear at all. | `OFF` |
+| **Automation** | IF-THIS-THEN rules on new media — e.g. "Screenshots > 20 MB → auto-archive + notify". | `OFF` |
+| **Developer Mode** | Risk labels on every experimental flag, flag snapshot/diff, diagnostics, and a local companion API. | `OFF` |
+
+### Roadmap
+
+| Release | Scope |
+|---|---|
+| `v1.0.0` | MGP feature-complete + **Backup Health** + **Comfort & Cleanup** |
+| `v1.x` | **Storage Rescue** + **Library Power** |
+| `v2.x` | **Automation** + **Developer Mode** |
+| `v3.x` | Pixelify crossover (Baltiapps hook set) + companion API |
+
+---
+
+## 📊 Capability Matrix
+
+Honest marks (✅ full / ⚠️ partial / ❌ none) inferred from each project's public description.
+
+| Capability | gphotos-ultimate | MGP | [Google-Photos-Toolkit](https://github.com/xob0t/Google-Photos-Toolkit) | [Pixelify-Google-Photos](https://github.com/Baltiapps/Pixelify-Google-Photos) | [google-photos-deduper](https://github.com/mtalcott/google-photos-deduper) | Takeout tooling¹ |
+|---|:---:|:---:|:---:|:---:|:---:|:---:|
+| Unlimited unmetered backup | ✅ | ✅ | ❌ | ✅ | ❌ | ❌ |
+| Non-root operation (GmsCore/MicroG) | ✅ | ✅ | N/A² | ⚠️ (needs Xposed/root) | N/A² | N/A² |
+| Per-folder backup control | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
+| On-device AI model seeding | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
+| In-app flag manager + presets | ✅ | ✅ | ❌ | ⚠️ | ❌ | ❌ |
+| AMOLED theme | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
+| Custom branding | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
+| Backup Health (retry, ledger, scheduler) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Storage Rescue (laddering, verified free-up) | ✅ | ❌ | ⚠️ (hide-from-timeline tools) | ❌ | ❌ | ❌ |
+| Library Power (smart albums, dedup, restore, export) | ✅ | ❌ | ⚠️ (batch tools) | ❌ | ⚠️ (cloud dedup only) | ⚠️ (dates/export only) |
+| Comfort & Cleanup (kill upsells/nags) | ✅ | ❌ | ⚠️ (some hiding) | ❌ | ❌ | ❌ |
+| Automation rules | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Developer Mode (flag diff, diagnostics) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+
+<sub>¹ Takeout tooling = [GooglePhotosTakeoutHelper](https://github.com/TheLastGimbus/GooglePhotosTakeoutHelper), [google-photos-exif](https://github.com/mattwilson1024/google-photos-exif), [GooglePhotosMatcher](https://github.com/anderbggo/GooglePhotosMatcher), [google-photos-migrate](https://github.com/garzj/google-photos-migrate) — desktop-side Takeout repair/migration utilities, not an app patch.</sub>
+<sub>² Runs on desktop/browser or as a standalone script — the "non-root app patch" row does not apply.</sub>
+
+---
+
+## 🙏 Credits
+
+gphotos-ultimate is a GPL-3.0 derivative work standing on a long chain of open source. Short list:
+
+| Project | Author | Role |
 |---|---|---|
-| **[De-Vanced](https://github.com/RookieEnough/De-Vanced)** | [RookieEnough](https://github.com/RookieEnough) | Original foundation and inspiration for Google Photos patching |
-| **[GMS-Flags-Reborn](https://github.com/polodarb/GMS-Flags-Reborn)** | [polodarb](https://github.com/polodarb) | In-app Phenotype flag manipulation concepts and flag databases |
-| **[XposedPhotosFIX](https://github.com/RevealedSoulEven/XposedPhotosFIX)** | [RevealedSoulEven](https://github.com/RevealedSoulEven) | DCIM and selective folder backup decoupling implementations |
-| **[Google-Photos-Toolkit](https://github.com/xob0t/Google-Photos-Toolkit)** | [xob0t](https://github.com/xob0t) | Media management utilities and batch creation tools |
-| **[MorpheApp](https://github.com/MorpheApp)** | [Morphe](https://github.com/MorpheApp) | Core patch engine, runtime extensions, and patcher ecosystem |
+| [De-Vanced](https://github.com/RookieEnough/De-Vanced) | RookieEnough | Original patching foundation |
+| [morphe-google-photos](https://github.com/Akash-Sriram/morphe-google-photos) | Akash Sriram | Direct upstream; Morphe Core and beyond |
+| [Google-Photos-Toolkit](https://github.com/xob0t/Google-Photos-Toolkit) (MIT), [gpmc](https://github.com/xob0t/gpmc), [gotohp](https://github.com/xob0t/gotohp) | xob0t | Toolkit utilities, API clients, media tooling |
+| [Pixelify-Google-Photos](https://github.com/Baltiapps/Pixelify-Google-Photos) | Baltiapps | Backup spoofing hook set (v3.x crossover) |
+| [google-photos-deduper](https://github.com/mtalcott/google-photos-deduper) | mtalcott | Cloud deduplication approach |
+| [GooglePhotosTakeoutHelper](https://github.com/TheLastGimbus/GooglePhotosTakeoutHelper) | TheLastGimbus | Takeout repair approach |
+| [google-photos-exif](https://github.com/mattwilson1024/google-photos-exif) | mattwilson1024 | Sidecar/EXIF fixing approach |
+| [GooglePhotosMatcher](https://github.com/anderbggo/GooglePhotosMatcher) | anderbggo | Album/media matching approach |
+| [google-photos-migrate](https://github.com/garzj/google-photos-migrate) | garzj | Migration manifest approach |
+| [GPhotos-MediaScanner](https://github.com/hmy0901/GPhotos-MediaScanner) | hmy0901 | Library scanning approach |
+| [GMS-Flags-Reborn](https://github.com/polodarb/GMS-Flags-Reborn) | polodarb | Flag manipulation concepts and databases |
+| [XposedPhotosFIX](https://github.com/RevealedSoulEven/XposedPhotosFIX) | RevealedSoulEven | Folder-backup decoupling implementations |
+| [MorpheApp](https://github.com/MorpheApp) | Morphe | Patch engine, runtime extensions, patcher ecosystem |
+
+Full attribution and license obligations: [NOTICE.md](NOTICE.md). This project is licensed under **GPL-3.0** — see [LICENSE](LICENSE).
 
 ---
 
-## 📦 Ready-to-Install Builds
+<details>
+<summary><b>🛠️ For Developers</b></summary>
 
-Pre-built and signed APKs are compiled automatically and available at **[Akash-Sriram/GooglePhotos-Patched](https://github.com/Akash-Sriram/GooglePhotos-Patched/releases)**.
+### Repo Layout
+
+```
+gphotos-ultimate/
+├── patches/            # Kotlin patch sources (app.morphe.patches.*), stub + build
+├── extensions/         # Morphe runtime extensions
+├── local-repo/         # Vendored local dependencies
+├── scripts/            # Build & release helper scripts
+├── tests/              # Test suite
+├── docs/               # ARCHITECTURE.md, GOOGLE_PHOTOS_KNOWLEDGE.md, flags/, specs/
+├── .github/workflows/  # build.yml, release.yml, format_issue_logs.yml, open_pull_request.yml
+├── patches-bundle.json # Generated patch bundle manifest
+├── PATCHES.md          # Human-readable patch list (generated)
+├── COMMANDS.md         # Executable command runbook
+└── .releaserc          # semantic-release config (dev = prerelease, main = stable)
+```
+
+### Build Commands
+
+```bash
+# Build the patch bundle (.mpp) + patch list
+./gradlew :patches:buildAndroid generatePatchesList
+
+# Fast Kotlin-only compile check
+./gradlew :patches:compileKotlin
+
+# Clean
+./gradlew clean
+```
+
+Releases are conventional-commit driven via semantic-release: `dev` publishes `v1.0.0-dev.N` prereleases, `main` publishes stable. Releases are manual (`workflow_dispatch`) — see [COMMANDS.md](COMMANDS.md).
+
+### Upstream Lineage
+
+```
+RookieEnough/De-Vanced
+  └─ Akash-Sriram/morphe-google-photos (upstream)
+       └─ mjyoke1111/gphotos-ultimate (this repo; GPL-3.0 derivative)
+```
+
+External integrations credited above: xob0t (Toolkit, gpmc, gotohp), Baltiapps (Pixelify), mtalcott, TheLastGimbus, mattwilson1024, anderbggo, garzj, hmy0901, polodarb, RevealedSoulEven, and the MorpheApp patch engine.
+
+</details>

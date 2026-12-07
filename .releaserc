@@ -1,25 +1,31 @@
 {
   "branches": [
-    "main",
+    {
+      "name": "main",
+      "channel": "latest"
+    },
     {
       "name": "dev",
-      "prerelease": true
+      "prerelease": "dev",
+      "channel": "dev"
     }
   ],
   "plugins": [
     [
       "@semantic-release/commit-analyzer",
       {
+        "preset": "conventionalcommits",
         "releaseRules": [
+          { "breaking": true, "release": "major" },
           { "type": "major", "release": "major" },
           { "scope": "compat*", "release": "minor" },
           { "type": "bump", "release": "minor" },
-          { "breaking": true, "release": "patch" },
-          { "type": "feat", "release": "patch" },
+          { "type": "feat", "release": "minor" },
           { "type": "fix", "release": "patch" },
           { "type": "perf", "release": "patch" },
           { "type": "refactor", "release": "patch" },
           { "type": "revert", "release": "patch" },
+          { "type": "build", "scope": "needs-bump", "release": "patch" },
           { "type": "build", "scope": "Needs bump", "release": "patch" },
           { "type": "release", "release": "patch" }
         ]
@@ -31,11 +37,16 @@
         "preset": "conventionalcommits",
         "presetConfig": {
           "types": [
-            { "type": "fix", "section": "🐛 Bug Fixes", "hidden": false },
             { "type": "feat", "section": "✨ New Features", "hidden": false },
-            { "type": "bump", "section": "🚀 Updated App Support", "hidden": false },
+            { "type": "fix", "section": "🐛 Bug Fixes", "hidden": false },
             { "type": "perf", "section": "🔧 Improvements", "hidden": false },
-            { "type": "build", "hidden": true }
+            { "type": "refactor", "section": "♻️ Refactors", "hidden": false },
+            { "type": "bump", "section": "🚀 Updated App Support", "hidden": false },
+            { "type": "docs", "section": "📝 Documentation", "hidden": true },
+            { "type": "build", "section": "📦 Build", "hidden": true },
+            { "type": "chore", "hidden": true },
+            { "type": "test", "hidden": true },
+            { "type": "ci", "hidden": true }
           ]
         }
       }
@@ -54,7 +65,7 @@
     [
       "@semantic-release/exec",
       {
-        "prepareCmd": "python3 .github/scripts/normalize_changelog.py && ./gradlew generatePatchesList && jq '.version=\"${nextRelease.version}\"' patches-list.json > patches-list.json.tmp && mv patches-list.json.tmp patches-list.json && python3 .github/scripts/generate_patches_readme.py $GITHUB_REPOSITORY $GITHUB_REF_NAME patches-list.json README.md && git checkout -- gradlew.bat 2>/dev/null || true",
+        "prepareCmd": "python3 .github/scripts/normalize_changelog.py && ./gradlew generatePatchesList && jq '.version=\"${nextRelease.version}\"' patches-list.json > patches-list.json.tmp && mv patches-list.json.tmp patches-list.json && python3 .github/scripts/generate_patches_readme.py $GITHUB_REPOSITORY $GITHUB_REF_NAME patches-list.json README.md PATCHES.md && git checkout -- gradlew.bat 2>/dev/null || true",
         "publishCmd": "git checkout -- gradlew.bat 2>/dev/null || true"
       }
     ],
@@ -66,9 +77,10 @@
           "gradle.properties",
           "patches-bundle.json",
           "patches-list.json",
-          "README.md"
+          "README.md",
+          "PATCHES.md"
         ],
-        "message": "chore: Release v${nextRelease.version} [skip ci]\n\n${nextRelease.notes}"
+        "message": "chore(release): v${nextRelease.version} [skip ci]\n\n${nextRelease.notes}"
       }
     ],
     [
@@ -79,7 +91,8 @@
             "path": "patches/build/libs/patches-!(*sources*|*javadoc*).mpp?(.asc)"
           }
         ],
-        "successComment": false
+        "successComment": false,
+        "failComment": false
       }
     ]
   ]
