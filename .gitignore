@@ -84,3 +84,7 @@ docs/DEVICE_SECURITY_TEST_REPORT.md
 morphe-data/
 *.hprof
 *.heapdump
+
+# Colab build factory outputs (scripts/colab/run_nightly.sh)
+dist/
+scripts/colab/*_output.ipynb
