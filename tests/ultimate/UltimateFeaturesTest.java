@@ -183,6 +183,26 @@ public final class UltimateFeaturesTest {
 
         String verifyScript = Files.readString(repoDir.resolve("scripts/verify-bindings.sh"), StandardCharsets.UTF_8);
         check(!verifyScript.contains("/home/akashsriram/"), "verify-bindings.sh must not hardcode developer paths");
+
+        // Regression guards for Android cold-start startForegroundService() 5-second timeout safety
+        String netManager = Files.readString(
+                repoDir.resolve("extensions/shared/library/src/main/java/app/morphe/extension/shared/patches/network/FullSpeedNetworkManager.java"),
+                StandardCharsets.UTF_8);
+        check(netManager.contains("postDelayed") && netManager.contains("sInitScheduled"),
+                "FullSpeedNetworkManager.init must defer cold-start syncState onto main looper once");
+        check(netManager.contains("if (sServiceRunning)") && netManager.contains("refreshIfRunning()"),
+                "FullSpeedNetworkManager.startService must avoid redundant startForegroundService calls");
+        check(netManager.contains("public static void applyConfig("),
+                "FullSpeedNetworkManager must expose atomic applyConfig");
+
+        String netService = Files.readString(
+                repoDir.resolve("extensions/shared/library/src/main/java/app/morphe/extension/shared/patches/network/FullSpeedNetworkService.java"),
+                StandardCharsets.UTF_8);
+        int onCreateIdx = netService.indexOf("public void onCreate()");
+        int onStartIdx = netService.indexOf("public int onStartCommand(");
+        check(onCreateIdx >= 0 && onStartIdx > onCreateIdx
+                        && netService.substring(onCreateIdx, onStartIdx).contains("startAsForeground("),
+                "FullSpeedNetworkService.onCreate must promote to foreground immediately");
     }
 
     public static void main(String[] args) throws Exception {

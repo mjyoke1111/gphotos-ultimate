@@ -14,10 +14,13 @@ import android.net.NetworkInfo;
 import android.net.Uri;
 import android.os.BatteryManager;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.PowerManager;
 import android.provider.Settings;
 
 import java.util.Calendar;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import app.morphe.extension.shared.Logger;
 
@@ -46,7 +49,9 @@ public final class FullSpeedNetworkManager {
 
     private static final int ALARM_REQUEST_CODE = 49103;
     public static final String ACTION_SCHEDULE_TICK = "app.morphe.extension.FULL_SPEED_SCHEDULE_TICK";
+    private static final long COLD_START_DEFER_MS = 2_500L;
 
+    private static final AtomicBoolean sInitScheduled = new AtomicBoolean(false);
     private static volatile boolean sServiceRunning = false;
     private static volatile boolean sThermalPaused = false;
     private static volatile long sSessionTxBytes = 0L;
@@ -134,6 +139,30 @@ public final class FullSpeedNetworkManager {
     public static void setKeepAwakeEnabled(Context context, boolean keepAwake) {
         if (context == null) return;
         prefs(context).edit().putBoolean(PREF_KEY_KEEP_AWAKE, keepAwake).apply();
+        syncState(context);
+    }
+
+    /**
+     * Atomically persists all Full-Speed settings in a single edit and reconciles service state once.
+     */
+    public static void applyConfig(Context context,
+                                   boolean enabled,
+                                   boolean scheduleEnabled,
+                                   int startMinutes,
+                                   int endMinutes,
+                                   boolean wifiOnly,
+                                   boolean chargingOnly,
+                                   boolean keepAwake) {
+        if (context == null) return;
+        prefs(context).edit()
+                .putInt(PREF_KEY_START_MINUTES, FullSpeedSchedule.normalizeMinutes(startMinutes))
+                .putInt(PREF_KEY_END_MINUTES, FullSpeedSchedule.normalizeMinutes(endMinutes))
+                .putBoolean(PREF_KEY_SCHEDULE_ENABLED, scheduleEnabled)
+                .putBoolean(PREF_KEY_WIFI_ONLY, wifiOnly)
+                .putBoolean(PREF_KEY_CHARGING_ONLY, chargingOnly)
+                .putBoolean(PREF_KEY_KEEP_AWAKE, keepAwake)
+                .putBoolean(PREF_KEY_ENABLED, enabled)
+                .apply();
         syncState(context);
     }
 
@@ -227,6 +256,10 @@ public final class FullSpeedNetworkManager {
 
     /**
      * Startup entry hook called from {@code Utils.setContext}. Zero overhead when OFF.
+     *
+     * <p>Defers reconciliation onto the main looper after {@code Application.onCreate()} settles
+     * so Android's strict 5-second {@code startForegroundService()} timeout cannot expire while
+     * cold-start initialization is still occupying the main thread.
      */
     public static void init(Context context) {
         if (context == null) return;
@@ -234,7 +267,19 @@ public final class FullSpeedNetworkManager {
             if (!isEnabled(context)) {
                 return;
             }
-            syncState(context);
+            if (!sInitScheduled.compareAndSet(false, true)) {
+                return;
+            }
+            final Context appCtx = context.getApplicationContext() != null
+                    ? context.getApplicationContext()
+                    : context;
+            new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                try {
+                    syncState(appCtx);
+                } catch (Throwable t) {
+                    Logger.printDebug(() -> "FullSpeedNetworkManager deferred init skipped: " + t.getMessage());
+                }
+            }, COLD_START_DEFER_MS);
         } catch (Throwable t) {
             Logger.printDebug(() -> "FullSpeedNetworkManager.init skipped: " + t.getMessage());
         }
@@ -271,6 +316,10 @@ public final class FullSpeedNetworkManager {
     }
 
     private static void startService(Context appCtx) {
+        if (sServiceRunning) {
+            FullSpeedNetworkService.refreshIfRunning();
+            return;
+        }
         try {
             Intent intent = new Intent(appCtx, FullSpeedNetworkService.class);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

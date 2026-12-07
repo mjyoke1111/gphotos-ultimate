@@ -42,6 +42,8 @@ public final class FullSpeedNetworkService extends Service {
     private static final long TICK_INTERVAL_MS = 15_000L;
     private static final long WAKELOCK_SLICE_MS = 10 * 60_000L;
 
+    private static volatile FullSpeedNetworkService sActiveInstance;
+
     private final Handler handler = new Handler(Looper.getMainLooper());
     private PowerManager.WakeLock wakeLock;
     private WifiManager.WifiLock wifiLock;
@@ -76,7 +78,10 @@ public final class FullSpeedNetworkService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
+        // Immediately satisfy Android's startForegroundService() contract before any I/O or IPC.
         ensureChannel();
+        startAsForeground(buildNotification("Starting full-speed transfer priority..."));
+        sActiveInstance = this;
         int uid = Process.myUid();
         baselineTxBytes = Math.max(0L, TrafficStats.getUidTxBytes(uid));
         baselineRxBytes = Math.max(0L, TrafficStats.getUidRxBytes(uid));
@@ -84,6 +89,20 @@ public final class FullSpeedNetworkService extends Service {
         lastRxBytes = baselineRxBytes;
         lastSampleMs = System.currentTimeMillis();
         registerGuardsReceiver();
+    }
+
+    static void refreshIfRunning() {
+        FullSpeedNetworkService inst = sActiveInstance;
+        if (inst == null) return;
+        inst.handler.post(() -> {
+            if (sActiveInstance != inst) return;
+            if (!FullSpeedNetworkManager.shouldBoostNow(inst)) {
+                inst.stopSelf();
+                return;
+            }
+            inst.acquireLocks();
+            inst.updateNotification();
+        });
     }
 
     @Override
@@ -115,6 +134,9 @@ public final class FullSpeedNetworkService extends Service {
 
     @Override
     public void onDestroy() {
+        if (sActiveInstance == this) {
+            sActiveInstance = null;
+        }
         handler.removeCallbacks(monitorTick);
         unregisterGuardsReceiver();
         releaseLocks();
