@@ -17,7 +17,6 @@ public final class BackupHealth {
 
     private static final String PREFS_NAME = "morphe_settings";
     public static final String PREF_KEY_HEALTH_ENABLED = "morphe_backup_health_enabled";
-    public static final String PREF_KEY_AUTO_RETRY = "morphe_backup_auto_retry";
 
     private BackupHealth() {
     }
@@ -30,21 +29,6 @@ public final class BackupHealth {
     public static void setEnabled(Context context, boolean enabled) {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
                 .edit().putBoolean(PREF_KEY_HEALTH_ENABLED, enabled).apply();
-    }
-
-    /**
-     * Preference only. Automatically re-attempting failed items is enforced by the backup
-     * pipeline stage that lands with the item-level retry work; until then this value is
-     * read by that pipeline and never acts on its own.
-     */
-    public static boolean isAutoRetry(Context context) {
-        return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                .getBoolean(PREF_KEY_AUTO_RETRY, false);
-    }
-
-    public static void setAutoRetry(Context context, boolean enabled) {
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                .edit().putBoolean(PREF_KEY_AUTO_RETRY, enabled).apply();
     }
 
     public static List<BackupFailureParser.Failure> failures() {

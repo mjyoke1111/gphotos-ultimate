@@ -78,33 +78,37 @@ Plus: dynamic backup profiles with auto-sync mode, Video Boost passthrough for P
 
 ---
 
-## ⭐ What's Extra — Six New Sections, All Opt-In
+## ⭐ What's Extra — and What Is Actually Shipped
 
-Every Ultimate addition lives in **Morphe Settings**, defaults to **OFF**, and can be toggled live without re-patching.
+Every Ultimate addition lives in **Morphe Settings**, defaults to **OFF**, and toggles live
+without re-patching. This table is the honest ledger — see [docs/STATUS.md](docs/STATUS.md)
+for build evidence per release.
 
-| Section | One-line promise | Default |
-|---|---|:---:|
-| **Backup Health** | Find failed backups and retry them with one tap; see a verified "0 bytes used" ledger; schedule backups and set queue priority. | `OFF` |
-| **Storage Rescue** | Re-encode originals to Storage Saver with EXIF intact to reclaim quota; free up device space only after the cloud copy is checksum-verified, keeping the last N days local. | `OFF` |
-| **Library Power** | Smart albums and saved searches; embedding-based cloud duplicate finder; in-app date restorer for Takeout-style sidecars; full-library exporter with Immich/PhotoPrism migration manifest. | `OFF` |
-| **Comfort & Cleanup** | Silence Google One upsells, print-store ads, and nags; control which memory categories appear at all. | `OFF` |
-| **Automation** | IF-THIS-THEN rules on new media — e.g. "Screenshots > 20 MB → auto-archive + notify". | `OFF` |
-| **Developer Mode** | Risk labels on every experimental flag, flag snapshot/diff, diagnostics, and a local companion API. | `OFF` |
+| Section | Shipped today | Planned (not in the bundle yet) |
+|---|---|---|
+| **Backup Health** | `v0.10.0` — opt-in section with a classified backup-error console (Identity / Account / Quota / Permission / Network / Server) and copy-all. | Item-level retry, quota ledger, scheduler, queue priority — need per-item pipeline hooks verified on device (`v1.x`). |
+| **Comfort & Cleanup** | `v0.11.0` — four declutter toggles bound to registered flags: Memories Explore lane, Photo Puzzle card, Create-tab hero banner, suggestion chips. | Google One upsell / print-store ad / nag suppression — needs patch-time view work verified on device (`v1.x`). |
+| **Storage Rescue** | — | Re-encode to Storage Saver with EXIF intact; checksum-verified free-up-space (`v1.x`). |
+| **Library Power** | — | Smart albums, embedding cloud dedup, in-app date restorer, migration exporter (`v1.x`). |
+| **Automation** | — | IF-THIS-THEN rules on new media (`v2.x`). |
+| **Developer Mode** | — | Flag risk labels, snapshot/diff, companion API (`v2.x`). |
 
 ### Roadmap
 
-| Release | Scope |
-|---|---|
-| `v1.0.0` | MGP feature-complete + **Backup Health** + **Comfort & Cleanup** |
-| `v1.x` | **Storage Rescue** + **Library Power** |
-| `v2.x` | **Automation** + **Developer Mode** |
-| `v3.x` | Pixelify crossover (Baltiapps hook set) + companion API |
-
----
+| Release | Scope | Status |
+|---|---|---|
+| `v0.10.0` | MGP feature-complete + Backup Health (observability) | **Shipped** |
+| `v0.11.0` | Comfort & Cleanup declutter toggles | **Shipped** |
+| `v1.0.0` | On-device verified build of the above + item-level backup retry | Next |
+| `v1.x` | Storage Rescue + Library Power | Planned |
+| `v2.x` | Automation + Developer Mode | Planned |
+| `v3.x` | Pixelify crossover + companion API | Planned |
 
 ## 📊 Capability Matrix
 
-Honest marks (✅ full / ⚠️ partial / ❌ none) inferred from each project's public description.
+Honest marks. ✅ = shipped in a release of this repo today. 🧭 = planned here, not in the bundle
+yet — it is **not** claimed as a capability. For other projects, ✅/⚠️/❌ are inferred from their
+public descriptions.
 
 | Capability | gphotos-ultimate | MGP | [Google-Photos-Toolkit](https://github.com/xob0t/Google-Photos-Toolkit) | [Pixelify-Google-Photos](https://github.com/Baltiapps/Pixelify-Google-Photos) | [google-photos-deduper](https://github.com/mtalcott/google-photos-deduper) | Takeout tooling¹ |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|
@@ -115,12 +119,12 @@ Honest marks (✅ full / ⚠️ partial / ❌ none) inferred from each project's
 | In-app flag manager + presets | ✅ | ✅ | ❌ | ⚠️ | ❌ | ❌ |
 | AMOLED theme | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
 | Custom branding | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
-| Backup Health (retry, ledger, scheduler) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| Storage Rescue (laddering, verified free-up) | ✅ | ❌ | ⚠️ (hide-from-timeline tools) | ❌ | ❌ | ❌ |
-| Library Power (smart albums, dedup, restore, export) | ✅ | ❌ | ⚠️ (batch tools) | ❌ | ⚠️ (cloud dedup only) | ⚠️ (dates/export only) |
-| Comfort & Cleanup (kill upsells/nags) | ✅ | ❌ | ⚠️ (some hiding) | ❌ | ❌ | ❌ |
-| Automation rules | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| Developer Mode (flag diff, diagnostics) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Backup Health (error console) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Storage Rescue (laddering, verified free-up) | 🧭 | ❌ | ⚠️ (hide-from-timeline tools) | ❌ | ❌ | ❌ |
+| Library Power (smart albums, dedup, restore, export) | 🧭 | ❌ | ⚠️ (batch tools) | ❌ | ⚠️ (cloud dedup only) | ⚠️ (dates/export only) |
+| Comfort & Cleanup (declutter toggles) | ✅ | ❌ | ⚠️ (some hiding) | ❌ | ❌ | ❌ |
+| Automation rules | 🧭 | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Developer Mode (flag diff, diagnostics) | 🧭 | ❌ | ❌ | ❌ | ❌ | ❌ |
 
 <sub>¹ Takeout tooling = [GooglePhotosTakeoutHelper](https://github.com/TheLastGimbus/GooglePhotosTakeoutHelper), [google-photos-exif](https://github.com/mattwilson1024/google-photos-exif), [GooglePhotosMatcher](https://github.com/anderbggo/GooglePhotosMatcher), [google-photos-migrate](https://github.com/garzj/google-photos-migrate) — desktop-side Takeout repair/migration utilities, not an app patch.</sub>
 <sub>² Runs on desktop/browser or as a standalone script — the "non-root app patch" row does not apply.</sub>
