@@ -192,6 +192,8 @@ public final class UltimateFeaturesTest {
                 "FullSpeedNetworkManager.init must defer cold-start syncState onto main looper once");
         check(netManager.contains("if (sServiceRunning)") && netManager.contains("refreshIfRunning()"),
                 "FullSpeedNetworkManager.startService must avoid redundant startForegroundService calls");
+        check(netManager.contains("catch (IllegalStateException"),
+                "FullSpeedNetworkManager.startService must try startService() first and fall back on IllegalStateException");
         check(netManager.contains("public static void applyConfig("),
                 "FullSpeedNetworkManager must expose atomic applyConfig");
 
@@ -203,6 +205,8 @@ public final class UltimateFeaturesTest {
         check(onCreateIdx >= 0 && onStartIdx > onCreateIdx
                         && netService.substring(onCreateIdx, onStartIdx).contains("startAsForeground("),
                 "FullSpeedNetworkService.onCreate must promote to foreground immediately");
+        check(!netService.contains("return START_STICKY;"),
+                "FullSpeedNetworkService must use START_NOT_STICKY to avoid cold-restart RemoteServiceException loops");
     }
 
     public static void main(String[] args) throws Exception {

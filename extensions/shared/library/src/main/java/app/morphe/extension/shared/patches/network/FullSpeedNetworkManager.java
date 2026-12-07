@@ -273,13 +273,14 @@ public final class FullSpeedNetworkManager {
             final Context appCtx = context.getApplicationContext() != null
                     ? context.getApplicationContext()
                     : context;
-            new Handler(Looper.getMainLooper()).postDelayed(() -> {
+            final Handler main = new Handler(Looper.getMainLooper());
+            main.post(() -> main.postDelayed(() -> {
                 try {
                     syncState(appCtx);
                 } catch (Throwable t) {
                     Logger.printDebug(() -> "FullSpeedNetworkManager deferred init skipped: " + t.getMessage());
                 }
-            }, COLD_START_DEFER_MS);
+            }, COLD_START_DEFER_MS));
         } catch (Throwable t) {
             Logger.printDebug(() -> "FullSpeedNetworkManager.init skipped: " + t.getMessage());
         }
@@ -320,16 +321,27 @@ public final class FullSpeedNetworkManager {
             FullSpeedNetworkService.refreshIfRunning();
             return;
         }
+        Intent intent = new Intent(appCtx, FullSpeedNetworkService.class);
         try {
-            Intent intent = new Intent(appCtx, FullSpeedNetworkService.class);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                appCtx.startForegroundService(intent);
-            } else {
-                appCtx.startService(intent);
-            }
+            // Prefer startService() when process is in foreground (cold start / Settings toggle):
+            // avoids arming Android's strict 5s startForegroundService() RemoteServiceException
+            // timer during slow UI cold-start frames. The service immediately promotes itself
+            // to FOREGROUND_SERVICE_TYPE_DATA_SYNC in onCreate() / onStartCommand().
+            appCtx.startService(intent);
+            return;
+        } catch (IllegalStateException bgRestricted) {
+            // Process is in background on Android 8+: fall through to startForegroundService().
         } catch (Throwable t) {
-            // Android 12+ may throw ForegroundServiceStartNotAllowedException if started from deep background.
-            Logger.printInfo(() -> "FullSpeedNetworkService deferred until foreground: " + t.getMessage());
+            Logger.printInfo(() -> "FullSpeedNetworkService start skipped: " + t.getMessage());
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            try {
+                appCtx.startForegroundService(intent);
+            } catch (Throwable t) {
+                // Android 12+ may throw ForegroundServiceStartNotAllowedException if started from deep background.
+                Logger.printInfo(() -> "FullSpeedNetworkService deferred until foreground: " + t.getMessage());
+            }
         }
     }
 

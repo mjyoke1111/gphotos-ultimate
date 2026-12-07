@@ -124,7 +124,7 @@ public final class FullSpeedNetworkService extends Service {
         handler.removeCallbacks(monitorTick);
         handler.postDelayed(monitorTick, TICK_INTERVAL_MS);
         Logger.printInfo(() -> "FullSpeedNetworkService started (" + FullSpeedNetworkManager.getScheduleSummary(this) + ")");
-        return START_STICKY;
+        return START_NOT_STICKY;
     }
 
     @Override
