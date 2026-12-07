@@ -374,16 +374,6 @@ public final class MorpheSettingsScreen {
                     BackupHealthScreen.showConsole(activity, theme);
                 }));
 
-        healthGroup.addView(createItemDivider(activity, density, theme));
-
-        healthGroup.addView(createSwitchPreferenceItem(activity, density, theme,
-                "quantum_gm_ic_sync_vd_theme_24",
-                MaterialVectorDrawable.TYPE_SYNC,
-                "Retry automatically",
-                "Re-attempt failed items on the next backup cycle (max 2 tries)",
-                BackupHealth.isAutoRetry(activity),
-                (buttonView, isChecked) -> BackupHealth.setAutoRetry(activity, isChecked)));
-
         content.addView(healthGroup);
 
         // ─────────────────────────────────────────────────────────────────────

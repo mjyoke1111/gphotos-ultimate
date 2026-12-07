@@ -34,7 +34,7 @@ Status strip (read-only, always visible, no toggle): `Backup: <profile chip>` ·
 |---|---|---|---|---|
 | 1 | switch | **Backup Health** | Turns on the tools in this section. Stock Photos is unchanged while this is off. | OFF |
 | 2 | action | **Failed backups** | `N items failed · tap to review and retry` | — |
-| 3 | switch | **Retry automatically** | Retries failed items up to 2 times, then stops | OFF |
+| 3 | — | *(removed)* | Automatic retry ships with item-level pipeline hooks in v1.x; a toggle with no consumer was cut on purpose. | — |
 | 4 | switch | **Quota ledger** | Shows verified bytes used by this device | OFF |
 | 5 | action | **Backup schedule** | Wi-Fi only, charging only, time window | OFF |
 | 6 | action | **Queue priority** | Newest first / oldest first / skip screenshots | OFF (equal priority) |
