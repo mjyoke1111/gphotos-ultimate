@@ -46,6 +46,8 @@ import app.morphe.extension.shared.patches.PhenotypeFlagManager.Theme;
 import app.morphe.extension.shared.patches.PhotosModelSeeder;
 import app.morphe.extension.shared.patches.PhotosOnlyBackupFilter;
 import app.morphe.extension.shared.patches.PhotosTimelineFilter;
+import app.morphe.extension.shared.patches.backup.health.BackupHealth;
+import app.morphe.extension.shared.patches.backup.health.BackupHealthScreen;
 import app.morphe.extension.shared.patches.flags.PhotoFlagsRegistry;
 import app.morphe.extension.shared.patches.toolkit.NativeToolkitDialog;
 
@@ -332,6 +334,56 @@ public final class MorpheSettingsScreen {
                 }));
 
         content.addView(backupGroup);
+
+        // ─────────────────────────────────────────────────────────────────────
+        // 1.6. Backup Health (Ultimate) — opt-in, default OFF.
+        // ─────────────────────────────────────────────────────────────────────
+        content.addView(createSectionHeader(activity, density, theme, "Backup Health"));
+        LinearLayout healthGroup = createCardContainer(activity, density, theme);
+
+        healthGroup.addView(createSwitchPreferenceItem(activity, density, theme,
+                "quantum_gm_ic_diagnostics_vd_theme_24",
+                MaterialVectorDrawable.TYPE_DIAGNOSTICS,
+                "Backup Health",
+                "Diagnostics for failed uploads — stock Photos behaviour is unchanged while off",
+                BackupHealth.isEnabled(activity),
+                (buttonView, isChecked) -> {
+                    BackupHealth.setEnabled(activity, isChecked);
+                    Toast.makeText(activity, isChecked
+                                    ? "Backup Health: ON — backup errors are now tracked here"
+                                    : "Backup Health: OFF",
+                            Toast.LENGTH_SHORT).show();
+                }));
+
+        healthGroup.addView(createItemDivider(activity, density, theme));
+
+        healthGroup.addView(createPreferenceItem(activity, density, theme,
+                "quantum_gm_ic_bug_report_vd_theme_24",
+                MaterialVectorDrawable.TYPE_LOGS,
+                "Backup errors",
+                BackupHealth.isEnabled(activity)
+                        ? BackupHealth.failureCount() + " entries this session — review and copy"
+                        : "Turn on Backup Health to review failed-upload reports",
+                () -> {
+                    if (!BackupHealth.isEnabled(activity)) {
+                        Toast.makeText(activity, "Turn on Backup Health first",
+                                Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    BackupHealthScreen.showConsole(activity, theme);
+                }));
+
+        healthGroup.addView(createItemDivider(activity, density, theme));
+
+        healthGroup.addView(createSwitchPreferenceItem(activity, density, theme,
+                "quantum_gm_ic_sync_vd_theme_24",
+                MaterialVectorDrawable.TYPE_SYNC,
+                "Retry automatically",
+                "Re-attempt failed items on the next backup cycle (max 2 tries)",
+                BackupHealth.isAutoRetry(activity),
+                (buttonView, isChecked) -> BackupHealth.setAutoRetry(activity, isChecked)));
+
+        content.addView(healthGroup);
 
         // ─────────────────────────────────────────────────────────────────────
         // 1.7. Timeline & Photos View

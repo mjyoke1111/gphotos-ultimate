@@ -118,7 +118,22 @@ MANUAL
   exit 0
 fi
 
-if ! colab exec --help 2>&1 | grep -q -- '--file'; then
+# The CLI transiently fails on this network, so the probe retries before
+# concluding anything. NOTE: never `colab exec --help | grep -q` here — grep -q
+# closes the pipe on first match, the CLI dies on SIGPIPE mid-write, and
+# `set -o pipefail` turns that into a false "no --file option" verdict.
+EXEC_HELP=""
+PROBE_OK=0
+for _attempt in 1 2 3; do
+  EXEC_HELP="$(colab exec --help 2>&1 || true)"
+  case "$EXEC_HELP" in
+    *'--file'*) PROBE_OK=1; break ;;
+  esac
+  warn "colab exec --help gave no --file option (attempt ${_attempt}/3) — retrying in 5s"
+  sleep 5
+done
+
+if [[ $PROBE_OK -ne 1 ]]; then
   cat <<'MANUAL'
 TODO: this `colab` CLI build cannot execute notebooks (`colab exec` has no
 --file option), so the nightly factory could not run. Manual commands:
@@ -148,7 +163,12 @@ cleanup() {
 trap cleanup EXIT
 
 log "provisioning Colab VM (${SESSION}, CPU standard shape — a JVM build gains nothing from a GPU)"
-colab new -s "${SESSION}" >/dev/null 2>&1 || die "colab new -s ${SESSION} failed (see output above; check: colab usage)"
+# Do not swallow this output: `colab new` fails loudly for real reasons
+# (assignment cap, exhausted compute units) and the operator needs the text.
+if ! NEW_OUT="$(colab new -s "${SESSION}" 2>&1)"; then
+  printf '%s\n' "${NEW_OUT}" >&2
+  die "colab new -s ${SESSION} failed (output above). Check: colab sessions (stale VMs to stop), colab usage (balance / active-assignment cap)."
+fi
 SESSION_CREATED=1
 
 # ---------------------------------------------------------------------------
@@ -163,14 +183,22 @@ ENV_ARGS=(
   --env "FACTORY_RELEASE_TAG=${RELEASE_TAG}"
 )
 
+STAMP="$(date -u +%Y%m%dT%H%M%S)"
+DEST="${OUT_DIR}/${STAMP}-${REF//\//-}"
+mkdir -p "$DEST"
+EXEC_LOG="${DEST}/colab-exec.log"
+
 EXEC_RC=0
 for attempt in 1 2; do
   log "executing notebook (attempt ${attempt}/2, idle-timeout 15 min)"
-  if colab exec -s "${SESSION}" -f "${NOTEBOOK}" --timeout 900 "${ENV_ARGS[@]}"; then
-    EXEC_RC=0
-    break
-  fi
-  EXEC_RC=$?
+  # tee so the verdict markers below are read from the streamed output, not
+  # from the executed .ipynb (whose cell *sources* also contain the marker text).
+  # `... || EXEC_RC=$?` not `if ...; then`: the exit code is captured explicitly,
+  # because an `if` statement reports its own status, not the command's.
+  EXEC_RC=0
+  colab exec -s "${SESSION}" -f "${NOTEBOOK}" --timeout 900 "${ENV_ARGS[@]}" 2>&1 \
+    | tee -a "${EXEC_LOG}" || EXEC_RC=$?
+  if [[ $EXEC_RC -eq 0 ]]; then break; fi
   if [[ $attempt -lt 2 ]]; then
     warn "colab exec failed (rc=${EXEC_RC}) — restarting kernel and retrying once"
     colab restart-kernel -s "${SESSION}" >/dev/null 2>&1 || true
@@ -178,23 +206,23 @@ for attempt in 1 2; do
 done
 
 if [[ $EXEC_RC -ne 0 ]]; then
-  die "notebook execution failed after retry (rc=${EXEC_RC}). Inspect: colab log -s ${SESSION}"
+  die "notebook execution failed after retry (rc=${EXEC_RC}). Full stream: ${EXEC_LOG} · session log: colab log -s ${SESSION}"
 fi
 
 OUTPUT_NB="${SCRIPT_DIR}/build_factory_output.ipynb"
 [[ -f "$OUTPUT_NB" ]] || die "no ${OUTPUT_NB} produced — the CLI reported success but wrote no executed notebook; do not trust this run"
 
-if grep -q 'FACTORY FAILURE' "$OUTPUT_NB"; then
-  die "notebook ran but a cell failed loudly (FACTORY FAILURE marker found in the executed notebook)"
+# A raising cell does not stop the notebook (colab exec keeps going), so the
+# verdict is a marker in the streamed output.
+if grep -q 'FACTORY-RESULT: FAIL' "${EXEC_LOG}"; then
+  grep -m1 -A3 'FACTORY-RESULT: FAIL' "${EXEC_LOG}" >&2 || true
+  die "a cell failed loudly — see ${EXEC_LOG} (the build did not complete)"
 fi
-grep -q 'FACTORY-OK' "$OUTPUT_NB" || die "notebook output lacks the FACTORY-OK marker — run did not complete; do not trust this run"
+grep -q 'FACTORY-RESULT: OK' "${EXEC_LOG}" || die "no FACTORY-RESULT: OK marker — the run did not reach the end; do not trust it"
 
 # ---------------------------------------------------------------------------
 # 4. Pull the artifacts down. The notebook guarantees these fixed paths.
 # ---------------------------------------------------------------------------
-STAMP="$(date -u +%Y%m%dT%H%M%S)"
-DEST="${OUT_DIR}/${STAMP}-${REF//\//-}"
-mkdir -p "$DEST"
 
 for f in manifest.json SHA256SUMS.txt; do
   colab download -s "${SESSION}" "/content/factory-artifacts/${f}" "${DEST}/${f}" \

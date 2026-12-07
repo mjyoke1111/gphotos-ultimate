@@ -1,6 +1,8 @@
 # Backup Health
 
-> Morphe Settings section for backup observability and repair. Ships in v1.0.0. Default: OFF.
+> Morphe Settings section for backup observability and repair. Default: OFF.
+>
+> Shipping split: **v1.0** ships the observability half (Backup Health toggle, classified error console from the existing `MORPHE_BACKUP` log path, retry preference). Item-level retry, schedule and queue priority require hooks into the per-item upload pipeline and land in **v1.x** after APK-level verification.
 
 ## Problem
 

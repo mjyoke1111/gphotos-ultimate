@@ -98,6 +98,14 @@ public final class LogBufferManager {
     }
 
     /**
+     * Returns an immutable snapshot of the current log buffer (oldest first).
+     * Used by read-only diagnostics surfaces such as Backup Health.
+     */
+    public static java.util.List<String> snapshot() {
+        return java.util.Collections.unmodifiableList(new java.util.ArrayList<>(logBuffer));
+    }
+
+    /**
      * Clears the internal log buffer and displays a toast with the result.
      */
     public static void clearLogBuffer() {

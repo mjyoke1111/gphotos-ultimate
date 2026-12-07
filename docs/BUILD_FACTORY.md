@@ -61,13 +61,32 @@ Findings that shaped the scripts — re-check after CLI upgrades:
   `/usr/lib/jvm/java-21-openjdk-amd64`, **no Android SDK** (`ANDROID_HOME`
   unset). The notebook installs `platforms;android-35` + build-tools (~600 MB)
   on first run; later runs skip it.
+- **Colab-only build bug, fixed in the notebook:** the VM's JVM prints a cgroup
+  warning to **stdout** (`[warning][os,container] Cgroup memory controller path
+  at '/sys/fs/cgroup' …`). AGP parses that stdout to build `jmod`'s
+  `--module-version` argument, so `:extensions:shared:library:compileReleaseJavaWithJavac`
+  fails (`jmod` exits 2). The notebook sets
+  `JAVA_TOOL_OPTIONS="-Xlog:os+container=off"` in the build environment —
+  honoured by the `java` launcher *and* by JNI tools like `jmod`. Verified on a
+  Colab VM: without it, `BUILD FAILED in 4m 02s`; with it, `BUILD SUCCESSFUL`.
+  `JDK_JAVA_OPTIONS` is **not** sufficient (`jmod` does not honour it).
 - `--env K=V` on `colab exec` injects variables into the remote kernel — this is
   how the token and run parameters travel; nothing is hardcoded.
 - `colab exec` fails with `RuntimeError: Connection was lost` occasionally
   (websocket drop), even though the VM and kernel are fine. `run_nightly.sh`
-  retries once after `colab restart-kernel`. Long cells must keep printing
+  retries once after `colab restart-kernel`. Longer cells must keep printing
   output — the exec idle-watchdog (default 30 s, the wrapper sets 900 s) kills
   silent cells. The notebook streams Gradle/sdkmanager output for this reason.
+  Transient CLI failures are not limited to exec — even `colab exec --help` has
+  been observed failing once on this VPS — so the wrapper's capability probe
+  retries before it concludes the CLI cannot run notebooks.
+- **`colab exec`'s exit code describes the transport, not the notebook**: a run
+  whose cells raised still exited `0`. Never gate a pipeline on that code alone.
+- After a cell raises, `colab exec` still runs the *remaining* cells, so the
+  notebook re-asserts its inputs at the top of every downstream cell (`fail()`
+  with a clear marker) and the wrapper gates on the `FACTORY-RESULT: OK` /
+  `FACTORY-RESULT: FAIL` markers in the **streamed stdout** — not in the executed
+  `.ipynb`, whose cell sources contain those strings by definition.
 - Repo is **private**: `git ls-remote` without credentials returns 128 and the
   API returns 404, so a token is mandatory for cloning.
 - GPU/TPU shapes are pointless here (JVM build), cost more compute units, and
@@ -146,8 +165,13 @@ print("bundle  :", b.get("version"), "(what Morphe Manager advertises)")
 if EXPECTED:
     assert m["version"] == EXPECTED, f"manifest says {m['version']}, expected {EXPECTED}"
 PY
-unzip -l patches-<version>.mpp | head   # 3. sanity: the bundle contains *.dex entries
+unzip -l patches-<version>.mpp | head   # 3. sanity: bundle layout, see below
 ```
+
+A healthy bundle is a zip/jar with `META-INF/`, the patch classes under
+`app/morphe/`, and — the part that actually patches the app — the extension dex
+`extensions/shared.mpe` (a full build is ~270 entries, ~4 MB). A `.mpp` without
+`.mpe` is a broken artifact even if the build reported success.
 
 Cross-check the stamp against the source of truth: `gradle.properties:version`
 at the built commit, and `patches-bundle.json` (what Morphe Manager reads).
@@ -194,8 +218,14 @@ sh tests/fixes/run.sh
   `run_nightly.sh`. Adding a schedule is a one-line `schedule` entry once wanted.
 - Colab-tier artifacts are unsigned and un-attested; treat them as build
   evidence, never as release candidates.
-- The Colab free-tier VM is 2 vCPU; a cold build (dependency download + dexing)
-  is slow. A `--high-mem` CPU shape exists (`colab new --high-mem`, Pro
-  entitlement) if builds grow.
+- The Colab free-tier VM is 2 vCPU. Measured on a cold VM (nothing cached, full
+  SDK download, cold Gradle dependency resolution): ~6 minutes end to end —
+  ~2 min SDK + ~5 min `gradlew` (302 s wall, includes regression suites) — at
+  ~4.8 compute-units/hour. A `--high-mem` CPU shape exists
+  (`colab new --high-mem`, Pro entitlement) if builds grow.
+- The account has a cap on concurrent Colab assignments; if `colab new` fails
+  with an assignment/quota error, clear stale VMs (`colab sessions`,
+  `colab stop -s <name>`) before retrying. The wrapper now surfaces the CLI's own
+  error text instead of swallowing it.
 - `colab run` cannot execute notebooks; the wrapper's `colab exec` path is the
   supported automation surface for this repo.
