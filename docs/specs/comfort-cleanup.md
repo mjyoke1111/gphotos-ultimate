@@ -100,6 +100,25 @@ Fingerprint risk: **Low** for storage upsells, print store and backup nags (stri
 - Turkish and German locale fixtures: upsell suppression still works, proving anchors are resource-based rather than copy-based.
 - Toggling any switch takes effect without restarting the app at most one screen transition later, and all toggles survive process death.
 
+## Shipped in v0.11.0 (scope change, documented)
+
+v1 ships **declutter toggles backed by registered Phenotype flags** — the same write path the
+in-app Flag Manager uses (`PhenotypeFlagManager.getPrefs`), so no new injection exists:
+
+| Toggle | Flag id | Surface |
+|---|---|---|
+| Quiet Memories Explore | `45763041` | Stacked Reels-style Explore card |
+| Hide Photo Puzzle card | `45762615` | "Let's play" mini-game card |
+| Hide Create-tab banner | `45754250` | Rotating hero banner |
+| Hide suggestion chips | `45774010` | Quick-action pill row |
+
+Each toggle writes `false` when on and *removes* the override when off (stock restored).
+No toggle is written until the user acts.
+
+**Deferred to v1.x (needs APK verification):** Google One upsell banners, print-store ads and
+storage nags are not flag-addressable from the seeded database (numeric ids only) and require
+either a curated flag-name database import or patch-time view suppression verified on device.
+
 ## Milestone
 
 - **v1.0.0** — master switch, hide storage upsells, hide print store, hide backup nags, **What was hidden** counter screen.

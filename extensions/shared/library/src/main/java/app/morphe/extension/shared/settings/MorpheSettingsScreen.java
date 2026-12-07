@@ -48,6 +48,7 @@ import app.morphe.extension.shared.patches.PhotosOnlyBackupFilter;
 import app.morphe.extension.shared.patches.PhotosTimelineFilter;
 import app.morphe.extension.shared.patches.backup.health.BackupHealth;
 import app.morphe.extension.shared.patches.backup.health.BackupHealthScreen;
+import app.morphe.extension.shared.patches.comfort.ComfortCleanup;
 import app.morphe.extension.shared.patches.flags.PhotoFlagsRegistry;
 import app.morphe.extension.shared.patches.toolkit.NativeToolkitDialog;
 
@@ -384,6 +385,56 @@ public final class MorpheSettingsScreen {
                 (buttonView, isChecked) -> BackupHealth.setAutoRetry(activity, isChecked)));
 
         content.addView(healthGroup);
+
+        // ─────────────────────────────────────────────────────────────────────
+        // 1.65. Comfort & Cleanup (Ultimate) — declutter toggles, default OFF.
+        // ─────────────────────────────────────────────────────────────────────
+        content.addView(createSectionHeader(activity, density, theme, "Comfort & Cleanup"));
+        LinearLayout comfortGroup = createCardContainer(activity, density, theme);
+
+        comfortGroup.addView(createSwitchPreferenceItem(activity, density, theme,
+                "quantum_gm_ic_auto_awesome_vd_theme_24",
+                MaterialVectorDrawable.TYPE_PRESETS,
+                "Quiet Memories Explore",
+                "Hides the stacked Reels-style Explore card in the Memories carousel",
+                ComfortCleanup.isQuiet(activity, ComfortCleanup.FLAG_MEMORIES_EXPLORE),
+                (buttonView, isChecked) ->
+                        ComfortCleanup.setQuiet(activity, ComfortCleanup.FLAG_MEMORIES_EXPLORE, isChecked)));
+
+        comfortGroup.addView(createItemDivider(activity, density, theme));
+
+        comfortGroup.addView(createSwitchPreferenceItem(activity, density, theme,
+                "quantum_gm_ic_tune_vd_theme_24",
+                MaterialVectorDrawable.TYPE_TUNE,
+                "Hide Photo Puzzle card",
+                "Removes the \"Let's play\" mini-game card from Memories",
+                ComfortCleanup.isQuiet(activity, ComfortCleanup.FLAG_PHOTO_PUZZLE),
+                (buttonView, isChecked) ->
+                        ComfortCleanup.setQuiet(activity, ComfortCleanup.FLAG_PHOTO_PUZZLE, isChecked)));
+
+        comfortGroup.addView(createItemDivider(activity, density, theme));
+
+        comfortGroup.addView(createSwitchPreferenceItem(activity, density, theme,
+                "quantum_gm_ic_grid_vd_theme_24",
+                MaterialVectorDrawable.TYPE_GRID,
+                "Hide Create-tab banner",
+                "Removes the rotating hero banner at the top of the Create tab",
+                ComfortCleanup.isQuiet(activity, ComfortCleanup.FLAG_HERO_BANNER),
+                (buttonView, isChecked) ->
+                        ComfortCleanup.setQuiet(activity, ComfortCleanup.FLAG_HERO_BANNER, isChecked)));
+
+        comfortGroup.addView(createItemDivider(activity, density, theme));
+
+        comfortGroup.addView(createSwitchPreferenceItem(activity, density, theme,
+                "quantum_gm_ic_close_vd_theme_24",
+                MaterialVectorDrawable.TYPE_CLOSE,
+                "Hide suggestion chips",
+                "Removes the quick-action pill row above creation tools",
+                ComfortCleanup.isQuiet(activity, ComfortCleanup.FLAG_SUGGESTION_CHIPS),
+                (buttonView, isChecked) ->
+                        ComfortCleanup.setQuiet(activity, ComfortCleanup.FLAG_SUGGESTION_CHIPS, isChecked)));
+
+        content.addView(comfortGroup);
 
         // ─────────────────────────────────────────────────────────────────────
         // 1.7. Timeline & Photos View
