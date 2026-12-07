@@ -5,6 +5,8 @@ import android.app.TimePickerDialog;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.format.DateFormat;
 import android.view.Gravity;
 import android.view.ViewGroup;
@@ -226,12 +228,16 @@ public final class FullSpeedNetworkScreen {
                 scroll,
                 "Apply",
                 () -> {
-                    FullSpeedNetworkManager.setScheduleWindow(activity, startMinutes[0], endMinutes[0]);
-                    FullSpeedNetworkManager.setScheduleEnabled(activity, scheduleEnabled[0]);
-                    FullSpeedNetworkManager.setWifiOnly(activity, wifiOnly[0]);
-                    FullSpeedNetworkManager.setChargingOnly(activity, chargingOnly[0]);
-                    FullSpeedNetworkManager.setKeepAwakeEnabled(activity, keepAwake[0]);
-                    FullSpeedNetworkManager.setEnabled(activity, enabled[0]);
+                    FullSpeedNetworkManager.applyConfig(
+                            activity,
+                            enabled[0],
+                            scheduleEnabled[0],
+                            startMinutes[0],
+                            endMinutes[0],
+                            wifiOnly[0],
+                            chargingOnly[0],
+                            keepAwake[0]
+                    );
                     Toast.makeText(activity,
                             enabled[0]
                                     ? "Full-Speed Network saved: " + FullSpeedNetworkManager.getScheduleSummary(activity)
@@ -239,6 +245,7 @@ public final class FullSpeedNetworkScreen {
                             Toast.LENGTH_SHORT).show();
                     if (onUpdated != null) {
                         onUpdated.run();
+                        new Handler(Looper.getMainLooper()).postDelayed(onUpdated, 650L);
                     }
                 }
         ).show();
