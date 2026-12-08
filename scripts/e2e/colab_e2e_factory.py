@@ -31,8 +31,9 @@ APKS = "/content/e2e/apks"
 STOCK = f"{APKS}/stock"
 TOOLS = "/content/e2e/tools"
 SHOTS = "/content/e2e/screenshots"
-TOKEN = os.environ["GITHUB_TOKEN"]
+TOKEN = os.environ.get("GITHUB_TOKEN", "")
 BRANCH = os.environ.get("BRANCH", "feat/v1-release-candidate")
+SKIP_BUILD = os.environ.get("SKIP_BUILD", "0") == "1"
 
 os.environ["ANDROID_HOME"] = SDK
 os.environ["ANDROID_SDK_ROOT"] = SDK
@@ -68,98 +69,104 @@ def adb(cmd, check=False, timeout=120):
     return r
 
 
-# ───────────────────────────── PHASE 0: toolchain ─────────────────────────────
-print("=== PHASE 0: Toolchain ===", flush=True)
-sh("apt-get update -qq >/dev/null 2>&1 || true")
-sh("DEBIAN_FRONTEND=noninteractive apt-get install -y -qq openjdk-17-jdk-headless unzip curl jq "
-   "libpulse0 libnss3 libgl1 libxcomposite1 libxcursor1 libxi6 libxtst6 libasound2t64 "
-   ">/dev/null 2>&1 || true")
-
-sdkmanager = f"{SDK}/cmdline-tools/latest/bin/sdkmanager"
-if not os.path.exists(sdkmanager):
-    sh("curl -sSL -o /tmp/cmdline.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip")
-    sh(f"rm -rf /tmp/cmdl && mkdir -p {SDK}/cmdline 2>/dev/null; unzip -q /tmp/cmdline.zip -d /tmp/cmdl && "
-       f"mkdir -p {SDK}/cmdline-tools && rm -rf {SDK}/cmdline-tools/latest && "
-       f"mv /tmp/cmdl/cmdline-tools {SDK}/cmdline-tools/latest")
-
-sh(f"yes | {sdkmanager} --sdk_root={SDK} --licenses >/dev/null 2>&1 || true")
-sh(f"{sdkmanager} --sdk_root={SDK} 'platform-tools' 'platforms;android-35' "
-   f"'build-tools;35.0.0' 'emulator' 'system-images;android-29;default;x86_64' 2>&1 | tail -3")
-
-avdmanager = f"{SDK}/cmdline-tools/latest/bin/avdmanager"
-sh(f"echo no | {avdmanager} create avd --force -n gphotos_api29 "
-   f"-k 'system-images;android-29;default;x86_64' -d pixel_4 2>&1 | tail -2")
-cfg = os.path.expanduser("~/.android/avd/gphotos_api29.avd/config.ini")
-with open(cfg, "a") as f:
-    f.write("\nhw.ramSize=2048\nhw.cpu.ncore=2\ndisk.dataPartition.size=4096M\n"
-            "hw.keyboard=yes\nhw.gpu.enabled=yes\nhw.gpu.mode=swiftshader_indirect\n")
-
-if not os.path.exists(f"{TOOLS}/morphe-cli.jar"):
-    sh(f"curl -sSL -o {TOOLS}/morphe-cli.jar "
-       f"https://github.com/MorpheApp/morphe-desktop/releases/download/v2.6.3/morphe-desktop-2.6.3-all.jar")
-if not os.path.exists(f"{TOOLS}/apkeep"):
-    sh(f"curl -sSL -o {TOOLS}/apkeep https://github.com/EFForg/apkeep/releases/download/1.1.0/apkeep-x86_64-unknown-linux-gnu")
-    os.chmod(f"{TOOLS}/apkeep", 0o755)
-if not os.path.exists(f"{APKS}/microg.apk"):
-    sh(f"curl -sSL -o {APKS}/microg.apk https://github.com/MorpheApp/MicroG-RE/releases/download/7.5.0/microg-7.5.0.apk")
-
-STOCK_80 = f"{STOCK}/com.google.android.apps.photos_8.0.0.1011730683.apk"
-STOCK_83 = f"{STOCK}/com.google.android.apps.photos_8.3.0.1032258758.apk"
-for ver, dest in (("8.0.0.1011730683", STOCK_80), ("8.3.0.1032258758", STOCK_83)):
-    if not os.path.exists(dest):
-        sh(f"{TOOLS}/apkeep -a com.google.android.apps.photos@{ver} -d apk-pure "
-           f"-o 'acknowledge_dangers=true,arch=x86_64;arm64-v8a' {STOCK} 2>&1 | tail -2")
-        hits = [p for p in glob.glob(f"{STOCK}/*{ver}*") if p.endswith(".apk")]
-        if not hits:
-            raise SystemExit(f"stock APK missing for {ver}")
-        os.rename(hits[0], dest)
-
-# ───────────────────────── PHASE 1: build + patch + sign ─────────────────────
-print("\n=== PHASE 1: build, verify bindings, patch ===", flush=True)
-if os.path.isdir(f"{WORK}/.git"):
-    os.chdir(WORK)
-    sh(f"git fetch --depth 1 https://mjyoke1111:{TOKEN}@github.com/mjyoke1111/gphotos-ultimate.git {BRANCH}", mask=TOKEN)
-    sh("git reset --hard FETCH_HEAD")
-else:
-    sh(f"git clone --depth 1 -b {BRANCH} https://mjyoke1111:{TOKEN}@github.com/mjyoke1111/gphotos-ultimate.git {WORK}", mask=TOKEN)
-    os.chdir(WORK)
-sh("git log -1 --oneline")
-sh("bash tests/security/run.sh && bash tests/fixes/run.sh && bash tests/ultimate/run.sh")
-sh(f"./gradlew --no-daemon --console=plain :patches:buildAndroid generatePatchesList "
-   f"-Pgpr.user=mjyoke1111 -Pgpr.key={TOKEN} 2>&1 | tail -8", mask=TOKEN)
-
-mpps = [p for p in glob.glob(f"{WORK}/patches/build/libs/patches-*.mpp")
-        if "sources" not in p and "javadoc" not in p]
-if not mpps:
-    raise SystemExit("NO_MPP_PRODUCED")
-mpp = sorted(mpps)[-1]
-print(f"BUILT_MPP={mpp} ({os.path.getsize(mpp)} bytes)", flush=True)
-
-cli = f"{TOOLS}/morphe-cli"
-with open(cli, "w") as f:
-    f.write(f"#!/usr/bin/env bash\nexec {JAVA21}/bin/java -Xms256m -Xmx3072m "
-            f"-jar {TOOLS}/morphe-cli.jar \"$@\"\n")
-os.chmod(cli, 0o755)
-
-sh(f"MORPHE_CLI={cli} bash {WORK}/scripts/verify-bindings.sh '{mpp}' '{STOCK_80}' '{STOCK_83}'")
-
-unsigned = f"{APKS}/gphotos-ultimate-8.0.0-unsigned.apk"
-aligned = f"{APKS}/gphotos-ultimate-8.0.0-aligned.apk"
 signed = f"{APKS}/gphotos-ultimate-8.0.0-signed.apk"
-ks = f"{TOOLS}/e2e-debug.keystore"
-if not os.path.exists(ks):
-    sh(f"keytool -genkeypair -v -keystore '{ks}' -storepass android -keypass android -alias e2e "
-       f"-keyalg RSA -keysize 2048 -validity 10000 -dname 'CN=GPhotosUltimateE2E,O=Morphe,C=US'")
-sh(f"rm -f '{unsigned}' '{aligned}' '{signed}'")
-sh(f"{cli} patch -f -p '{mpp}' -e 'GmsCore support' --unsigned -o '{unsigned}' '{STOCK_80}' 2>&1 | tail -4")
-sh(f"zipalign -f -p 4 '{unsigned}' '{aligned}'")
-sh(f"apksigner sign --ks '{ks}' --ks-pass pass:android --key-pass pass:android "
-   f"--out '{signed}' '{aligned}'")
-sh(f"apksigner verify --verbose '{signed}' | head -n 6")
+
+if SKIP_BUILD and os.path.exists(signed) and os.path.exists(f"{APKS}/microg.apk"):
+    print("=== SKIP_BUILD=1: reusing verified signed APK & toolchain ===", flush=True)
+else:
+    if not TOKEN:
+        raise SystemExit("GITHUB_TOKEN is required when SKIP_BUILD != 1")
+    # ───────────────────────────── PHASE 0: toolchain ─────────────────────────────
+    print("=== PHASE 0: Toolchain ===", flush=True)
+    sh("apt-get update -qq >/dev/null 2>&1 || true")
+    sh("DEBIAN_FRONTEND=noninteractive apt-get install -y -qq openjdk-17-jdk-headless unzip curl jq "
+       "libpulse0 libnss3 libgl1 libxcomposite1 libxcursor1 libxi6 libxtst6 libasound2t64 "
+       ">/dev/null 2>&1 || true")
+
+    sdkmanager = f"{SDK}/cmdline-tools/latest/bin/sdkmanager"
+    if not os.path.exists(sdkmanager):
+        sh("curl -sSL -o /tmp/cmdline.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip")
+        sh(f"rm -rf /tmp/cmdl && mkdir -p {SDK}/cmdline 2>/dev/null; unzip -q /tmp/cmdline.zip -d /tmp/cmdl && "
+           f"mkdir -p {SDK}/cmdline-tools && rm -rf {SDK}/cmdline-tools/latest && "
+           f"mv /tmp/cmdl/cmdline-tools {SDK}/cmdline-tools/latest")
+
+    sh(f"yes | {sdkmanager} --sdk_root={SDK} --licenses >/dev/null 2>&1 || true")
+    sh(f"{sdkmanager} --sdk_root={SDK} 'platform-tools' 'platforms;android-35' "
+       f"'build-tools;35.0.0' 'emulator' 'system-images;android-29;default;x86_64' 2>&1 | tail -3")
+
+    avdmanager = f"{SDK}/cmdline-tools/latest/bin/avdmanager"
+    sh(f"echo no | {avdmanager} create avd --force -n gphotos_api29 "
+       f"-k 'system-images;android-29;default;x86_64' -d pixel_4 2>&1 | tail -2")
+    cfg = os.path.expanduser("~/.android/avd/gphotos_api29.avd/config.ini")
+    with open(cfg, "a") as f:
+        f.write("\nhw.ramSize=2048\nhw.cpu.ncore=2\ndisk.dataPartition.size=4096M\n"
+                "hw.keyboard=yes\nhw.gpu.enabled=yes\nhw.gpu.mode=swiftshader_indirect\n")
+
+    if not os.path.exists(f"{TOOLS}/morphe-cli.jar"):
+        sh(f"curl -sSL -o {TOOLS}/morphe-cli.jar "
+           f"https://github.com/MorpheApp/morphe-desktop/releases/download/v2.6.3/morphe-desktop-2.6.3-all.jar")
+    if not os.path.exists(f"{TOOLS}/apkeep"):
+        sh(f"curl -sSL -o {TOOLS}/apkeep https://github.com/EFForg/apkeep/releases/download/1.1.0/apkeep-x86_64-unknown-linux-gnu")
+        os.chmod(f"{TOOLS}/apkeep", 0o755)
+    if not os.path.exists(f"{APKS}/microg.apk"):
+        sh(f"curl -sSL -o {APKS}/microg.apk https://github.com/MorpheApp/MicroG-RE/releases/download/7.5.0/microg-7.5.0.apk")
+
+    STOCK_80 = f"{STOCK}/com.google.android.apps.photos_8.0.0.1011730683.apk"
+    STOCK_83 = f"{STOCK}/com.google.android.apps.photos_8.3.0.1032258758.apk"
+    for ver, dest in (("8.0.0.1011730683", STOCK_80), ("8.3.0.1032258758", STOCK_83)):
+        if not os.path.exists(dest):
+            sh(f"{TOOLS}/apkeep -a com.google.android.apps.photos@{ver} -d apk-pure "
+               f"-o 'acknowledge_dangers=true,arch=x86_64;arm64-v8a' {STOCK} 2>&1 | tail -2")
+            hits = [p for p in glob.glob(f"{STOCK}/*{ver}*") if p.endswith(".apk")]
+            if not hits:
+                raise SystemExit(f"stock APK missing for {ver}")
+            os.rename(hits[0], dest)
+
+    # ───────────────────────── PHASE 1: build + patch + sign ─────────────────────
+    print("\n=== PHASE 1: build, verify bindings, patch ===", flush=True)
+    if os.path.isdir(f"{WORK}/.git"):
+        os.chdir(WORK)
+        sh(f"git fetch --depth 1 https://mjyoke1111:{TOKEN}@github.com/mjyoke1111/gphotos-ultimate.git {BRANCH}", mask=TOKEN)
+        sh("git reset --hard FETCH_HEAD")
+    else:
+        sh(f"git clone --depth 1 -b {BRANCH} https://mjyoke1111:{TOKEN}@github.com/mjyoke1111/gphotos-ultimate.git {WORK}", mask=TOKEN)
+        os.chdir(WORK)
+    sh("git log -1 --oneline")
+    sh("bash tests/security/run.sh && bash tests/fixes/run.sh && bash tests/ultimate/run.sh")
+    sh(f"./gradlew --no-daemon --console=plain :patches:buildAndroid generatePatchesList "
+       f"-Pgpr.user=mjyoke1111 -Pgpr.key={TOKEN} 2>&1 | tail -8", mask=TOKEN)
+
+    mpps = [p for p in glob.glob(f"{WORK}/patches/build/libs/patches-*.mpp")
+            if "sources" not in p and "javadoc" not in p]
+    if not mpps:
+        raise SystemExit("NO_MPP_PRODUCED")
+    mpp = sorted(mpps)[-1]
+    print(f"BUILT_MPP={mpp} ({os.path.getsize(mpp)} bytes)", flush=True)
+
+    cli = f"{TOOLS}/morphe-cli"
+    with open(cli, "w") as f:
+        f.write(f"#!/usr/bin/env bash\nexec {JAVA21}/bin/java -Xms256m -Xmx3072m "
+                f"-jar {TOOLS}/morphe-cli.jar \"$@\"\n")
+    os.chmod(cli, 0o755)
+
+    sh(f"MORPHE_CLI={cli} bash {WORK}/scripts/verify-bindings.sh '{mpp}' '{STOCK_80}' '{STOCK_83}'")
+
+    unsigned = f"{APKS}/gphotos-ultimate-8.0.0-unsigned.apk"
+    aligned = f"{APKS}/gphotos-ultimate-8.0.0-aligned.apk"
+    ks = f"{TOOLS}/e2e-debug.keystore"
+    if not os.path.exists(ks):
+        sh(f"keytool -genkeypair -v -keystore '{ks}' -storepass android -keypass android -alias e2e "
+           f"-keyalg RSA -keysize 2048 -validity 10000 -dname 'CN=GPhotosUltimateE2E,O=Morphe,C=US'")
+    sh(f"rm -f '{unsigned}' '{aligned}' '{signed}'")
+    sh(f"{cli} patch -f -p '{mpp}' -e 'GmsCore support' --unsigned -o '{unsigned}' '{STOCK_80}' 2>&1 | tail -4")
+    sh(f"zipalign -f -p 4 '{unsigned}' '{aligned}'")
+    sh(f"apksigner sign --ks '{ks}' --ks-pass pass:android --key-pass pass:android "
+       f"--out '{signed}' '{aligned}'")
+    sh(f"apksigner verify --verbose '{signed}' | head -n 6")
 
 # ────────────────────────────── PHASE 2: emulator ─────────────────────────────
 print("\n=== PHASE 2: boot emulator ===", flush=True)
-sh("pkill -9 -f qemu-system >/dev/null 2>&1 || true")
+sh("pkill -9 -f '[q]emu-system' >/dev/null 2>&1 || true", check=False)
 sh("adb kill-server >/dev/null 2>&1 || true")
 sh("adb start-server >/dev/null 2>&1 || true")
 sh(f"nohup {SDK}/emulator/emulator -avd gphotos_api29 -no-window -no-audio -no-boot-anim "
@@ -224,23 +231,30 @@ def record(name, ok, detail=""):
     print(f"[{'PASS' if ok else 'FAIL'}] {name}: {detail}", flush=True)
 
 
-def find_node(xml_str, needle, exact=False):
+def parse_nodes(xml_str):
     if not xml_str or "<hierarchy" not in xml_str:
-        return None
+        return []
     try:
         root = ET.fromstring(xml_str[xml_str.index("<hierarchy"):])
     except Exception:
-        return None
+        return []
+    out = []
     for n in root.iter("node"):
         txt = n.attrib.get("text", "") or ""
         desc = n.attrib.get("content-desc", "") or ""
+        m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", n.attrib.get("bounds", ""))
+        if m:
+            x1, y1, x2, y2 = map(int, m.groups())
+            out.append((txt, desc, x1, y1, x2, y2))
+    return out
+
+
+def find_node(xml_str, needle, exact=False):
+    for txt, desc, x1, y1, x2, y2 in parse_nodes(xml_str):
         hit = (txt == needle or desc == needle) if exact else (
             needle.lower() in txt.lower() or needle.lower() in desc.lower())
-        if hit:
-            m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", n.attrib.get("bounds", ""))
-            if m:
-                x1, y1, x2, y2 = map(int, m.groups())
-                return ((x1 + x2) // 2, (y1 + y2) // 2)
+        if hit and (x2 - x1) > 4 and (y2 - y1) > 4:
+            return ((x1 + x2) // 2, (y1 + y2) // 2)
     return None
 
 
@@ -283,17 +297,27 @@ print(f"screen={W}x{H}", flush=True)
 
 
 def swipe_up():
-    adb(f"shell input swipe {W//2} {int(H*0.78)} {W//2} {int(H*0.42)} 260", timeout=40)
+    adb(f"shell input swipe {W//2} {int(H*0.75)} {W//2} {int(H*0.28)} 650", timeout=40)
     time.sleep(2.5)
 
 
-def scroll_to(needle, max_swipes=10):
+def swipe_down():
+    adb(f"shell input swipe {W//2} {int(H*0.28)} {W//2} {int(H*0.75)} 650", timeout=40)
+    time.sleep(2.5)
+
+
+def scroll_to(needle, max_swipes=14):
+    top_safe = int(H * 0.14)
+    bot_safe = int(H * 0.84)
     xml = dump_ui()
     node = find_node(xml, needle)
     for _ in range(max_swipes):
-        if node:
+        if node and top_safe <= node[1] <= bot_safe:
             break
-        swipe_up()
+        if node and node[1] < top_safe:
+            swipe_down()
+        else:
+            swipe_up()
         xml = dump_ui()
         node = find_node(xml, needle)
     return node, xml
@@ -455,14 +479,21 @@ node, uiL = scroll_to("Pipeline & Storage Ledger")
 if node:
     tap(node, 5.0)
     led = dump_ui()
-    ok = (("Pixel XL" in led or "Pixel 5" in led)
+    dlg_open = "Backup Pipeline Ledger" in led or "Backup Identity & Quota Policy" in led
+    ok = (dlg_open
+          and ("Pixel XL" in led or "Pixel 5" in led)
           and "GmsCore / Play Services: Detected" in led
           and "Patch-time Toolkit bindings: Bound" in led)
     record("Pipeline ledger verifies spoof/GmsCore/bindings", ok,
-           f"spoof={('Pixel XL' in led or 'Pixel 5' in led)} gms={'GmsCore / Play Services: Detected' in led}")
+           f"spoof={('Pixel XL' in led or 'Pixel 5' in led)} gms={'GmsCore / Play Services: Detected' in led} bindings={'Patch-time Toolkit bindings: Bound' in led}")
     shot("emu-05-pipeline-ledger.png")
-    adb("shell input keyevent KEYCODE_BACK", timeout=40)
-    time.sleep(3)
+    if dlg_open:
+        cancel = find_node(led, "Cancel", exact=True)
+        if cancel:
+            tap(cancel, 3.0)
+        else:
+            adb("shell input keyevent KEYCODE_BACK", timeout=40)
+            time.sleep(3)
 else:
     record("Pipeline ledger verifies spoof/GmsCore/bindings", False, "row not found")
 
@@ -471,20 +502,28 @@ node, _ = scroll_to("Quiet Google Photos")
 if node:
     tap(node, 5.0)
     cd = dump_ui()
-    ok = "Quiet Memories Explore" in cd and "Hide Photo Puzzle card" in cd
+    dlg_open = "Comfort & Cleanup" in cd or "Quiet Memories Explore" in cd
+    ok = dlg_open and "Quiet Memories Explore" in cd and "Hide Photo Puzzle card" in cd
     record("Comfort dialog renders declutter filters", ok, "7 filters")
-    q = find_node(cd, "Quiet Memories Explore")
-    if q:
-        tap(q, 2.5)
-    shot("emu-06-comfort.png")
-    ph = adb(f"shell grep 45763041 /data/data/{PKG}/shared_prefs/com.google.android.apps.photos.phenotype.xml", timeout=60).stdout
-    record("Comfort writes phenotype flag 45763041=false", 'value="false"' in ph, ph.strip()[:80])
-    rst = find_node(cd, "Reset All", exact=True)
-    if rst:
-        tap(rst, 3.0)
+    if dlg_open:
+        q = find_node(cd, "Quiet Memories Explore")
+        if q:
+            tap(q, 3.0)
+        shot("emu-06-comfort.png")
+        ph = adb(f"shell grep 45763041 /data/data/{PKG}/shared_prefs/com.google.android.apps.photos.phenotype.xml", timeout=60).stdout
+        record("Comfort writes phenotype flag 45763041=false", 'value="false"' in ph, ph.strip()[:80])
+        rst = find_node(dump_ui(), "Reset All", exact=True)
+        if rst:
+            tap(rst, 3.5)
+        else:
+            cancel = find_node(dump_ui(), "Cancel", exact=True)
+            if cancel:
+                tap(cancel, 3.0)
+            else:
+                adb("shell input keyevent KEYCODE_BACK", timeout=40)
+                time.sleep(2)
     else:
-        adb("shell input keyevent KEYCODE_BACK", timeout=40)
-        time.sleep(2)
+        record("Comfort writes phenotype flag 45763041=false", False, "dialog did not open")
 else:
     record("Comfort dialog renders declutter filters", False, "row not found")
     record("Comfort writes phenotype flag 45763041=false", False, "skipped")
@@ -499,12 +538,16 @@ if node:
         tap(save, 5.0)
         sd2 = dump_ui()
         files = adb(f"shell ls /data/data/{PKG}/files/morphe_flag_snapshots/", timeout=60).stdout.strip()
-        ok = "Matches current flags" in sd2 or "snap_" in files
+        ok = ("Matches current flags" in sd2 or "Snapshot " in sd2) and ("snap_" in files)
         record("Flag snapshot saved + diff rendered", ok, files[:80])
         shot("emu-07-flag-snapshots.png")
+        cancel = find_node(sd2, "Cancel", exact=True)
+        if cancel:
+            tap(cancel, 2.5)
+        else:
+            adb("shell input keyevent KEYCODE_BACK", timeout=40)
     else:
         record("Flag snapshot saved + diff rendered", False, "save button missing")
-    adb("shell input keyevent KEYCODE_BACK", timeout=40)
 else:
     record("Flag snapshot saved + diff rendered", False, "row not found")
 
@@ -518,8 +561,18 @@ if fatals:
     print("\n".join(fatals[:15]), flush=True)
 
 passed = sum(1 for r in results if r["pass"])
-report = {"commit": adb("shell getprop ro.build.version.release", timeout=30).stdout.strip(),
-          "total": len(results), "passed": passed, "results": results}
+git_sha = ""
+if os.path.isdir(f"{WORK}/.git"):
+    git_sha = subprocess.run(["git", "-C", WORK, "rev-parse", "--short", "HEAD"],
+                             text=True, capture_output=True).stdout.strip()
+report = {
+    "commit": git_sha,
+    "android_release": adb("shell getprop ro.build.version.release", timeout=30).stdout.strip(),
+    "android_sdk": adb("shell getprop ro.build.version.sdk", timeout=30).stdout.strip(),
+    "total": len(results),
+    "passed": passed,
+    "results": results,
+}
 with open("/content/e2e/e2e_results.json", "w") as f:
     json.dump(report, f, indent=2)
 print(f"\n=== E2E SUMMARY {passed}/{len(results)} ===", flush=True)

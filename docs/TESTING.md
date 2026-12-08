@@ -12,7 +12,7 @@ manual "works on my machine" claim.
 |---|---|---|
 | Security | `sh tests/security/run.sh` | URL/host allow-listing, redirect handling, diagnostic redaction — 193 assertions, zero network |
 | Fixes | `sh tests/fixes/run.sh` | Timeline SQL rewriting against a real SQLite schema, smali label hygiene, bundle icon, toolkit trash/branding invariants — 154 checks + 5 end-to-end SQLite queries |
-| Ultimate | `sh tests/ultimate/run.sh` | Schedule maths (overnight wrap, 24 h, boundary exclusivity), failure classifier, flag-snapshot codec/diff, settings-hook invariants, cold-start service contract — 84 checks |
+| Ultimate | `sh tests/ultimate/run.sh` | Schedule maths (overnight wrap, 24 h, boundary exclusivity), failure classifier, flag-snapshot codec/diff, settings-hook invariants, cold-start service contract, monochrome FGS icon & Android 15 timeout guard — 86 checks |
 
 CI runs all three before the bundle build (`ci.yml → regression`), and the release job refuses to
 publish unless CI is green **for that exact commit**.

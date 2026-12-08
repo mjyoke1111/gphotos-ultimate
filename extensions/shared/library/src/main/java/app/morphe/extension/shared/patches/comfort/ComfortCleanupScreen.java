@@ -26,8 +26,10 @@ public final class ComfortCleanupScreen {
         float density = activity.getResources().getDisplayMetrics().density;
 
         ScrollView scroll = new ScrollView(activity);
+        scroll.setVerticalFadingEdgeEnabled(true);
+        scroll.setFadingEdgeLength((int) (18 * density));
         scroll.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, (int) (420 * density)));
+                ViewGroup.LayoutParams.MATCH_PARENT, (int) (404 * density)));
 
         LinearLayout layout = new LinearLayout(activity);
         layout.setOrientation(LinearLayout.VERTICAL);

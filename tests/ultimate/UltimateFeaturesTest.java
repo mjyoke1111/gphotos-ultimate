@@ -207,6 +207,10 @@ public final class UltimateFeaturesTest {
                 "FullSpeedNetworkService.onCreate must promote to foreground immediately");
         check(!netService.contains("return START_STICKY;"),
                 "FullSpeedNetworkService must use START_NOT_STICKY to avoid cold-restart RemoteServiceException loops");
+        check(!netService.contains("getApplicationInfo().icon"),
+                "FullSpeedNetworkService must use a monochrome vector status-bar icon, not launcher adaptive icon");
+        check(netService.contains("public void onTimeout(int startId, int fgsType)"),
+                "FullSpeedNetworkService must handle Android 15+ dataSync FGS timeout gracefully");
     }
 
     public static void main(String[] args) throws Exception {

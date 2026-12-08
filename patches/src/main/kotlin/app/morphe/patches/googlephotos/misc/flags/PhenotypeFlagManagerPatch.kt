@@ -25,10 +25,12 @@ import app.morphe.patches.googlephotos.misc.features.spoofFeaturesPatch
 @Suppress("unused")
 val phenotypeFlagManagerPatch = bytecodePatch(
     name = "Morphe Core",
-    description = "The Morphe core engine: adds an in-app Morphe Settings panel with flag manager, toolkit, " +
-        "backup & storage controls (DCIM folder management, Upload photos only toggle, timeline folder " +
-        "customization), Pixel feature & backup spoofing (Pixel XL / Pixel 5 profiles), and media engine & AI " +
-        "fixes (model download bypass, font loading, memory carousel). Required for standard Morphe builds.",
+    description = "The GPhotos Ultimate core engine: adds an in-app Material 3 Morphe Settings panel with " +
+        "Pixel feature & unlimited backup spoofing (Pixel XL / Pixel 5 / Original Device profiles), " +
+        "DCIM & per-folder backup controls, timeline folder filtering, opt-in Full-Speed Background Network " +
+        "engine with time-window scheduler, Backup Health & Pipeline Ledger, Comfort & Cleanup declutter " +
+        "filters, Flag Manager with Snapshots & Diff, native Toolkit, and media engine & AI fixes. " +
+        "Stock-first: every extra ships OFF until toggled.",
     default = true,
 ) {
     compatibleWith(AppCompatibilities.GOOGLE_PHOTOS)
