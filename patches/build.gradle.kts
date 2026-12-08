@@ -15,7 +15,7 @@ group = "app.morphe"
 patches {
     about {
         name = "GPhotos Ultimate"
-        description = "Everything MGP provides — unlimited unmetered backup, decoupled DCIM, per-folder backup control, native Toolkit, AMOLED dark theme, on-device AI seeding, and GmsCore support — plus opt-in Full-Speed Background Network with time-window scheduler, Backup Health & Pipeline Ledger, Comfort & Cleanup declutter filters, and Flag Snapshots & Diff. Stock-first: nothing changes until you toggle it."
+        description = "Everything MGP provides — unlimited unmetered backup, decoupled DCIM, per-folder backup control, native Toolkit, AMOLED dark theme, on-device AI seeding, and GmsCore support — plus opt-in Full-Speed Background Network (with scheduler & timed boost), Backup Health & Pipeline Ledger, Storage Rescue Dry-Run Planner, Library Power (Smart Views, Date-Drift Audit & v1 Manifest Export), Comfort & Cleanup declutter filters, and Flag Snapshots & Diff with JSON import/export. Stock-first: nothing changes until you toggle it."
         source = "https://github.com/mjyoke1111/gphotos-ultimate"
         author = "mjyoke1111"
         contact = "https://github.com/mjyoke1111/gphotos-ultimate/issues"

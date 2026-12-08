@@ -100,11 +100,13 @@ public final class QuotaLedgerScreen {
         ScrollView scroll = new ScrollView(activity);
         scroll.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, (int) (400 * density)));
+        scroll.setVerticalFadingEdgeEnabled(true);
+        scroll.setFadingEdgeLength((int) (20 * density));
 
         LinearLayout layout = new LinearLayout(activity);
         layout.setOrientation(LinearLayout.VERTICAL);
         int padH = (int) (18 * density);
-        layout.setPadding(padH, (int) (4 * density), padH, (int) (12 * density));
+        layout.setPadding(padH, (int) (4 * density), padH, (int) (20 * density));
         scroll.addView(layout);
 
         // 1. Spoof & Quota Pipeline Status Card

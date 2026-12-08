@@ -28,9 +28,10 @@ val phenotypeFlagManagerPatch = bytecodePatch(
     description = "The GPhotos Ultimate core engine: adds an in-app Material 3 Morphe Settings panel with " +
         "Pixel feature & unlimited backup spoofing (Pixel XL / Pixel 5 / Original Device profiles), " +
         "DCIM & per-folder backup controls, timeline folder filtering, opt-in Full-Speed Background Network " +
-        "engine with time-window scheduler, Backup Health & Pipeline Ledger, Comfort & Cleanup declutter " +
-        "filters, Flag Manager with Snapshots & Diff, native Toolkit, and media engine & AI fixes. " +
-        "Stock-first: every extra ships OFF until toggled.",
+        "engine with time-window scheduler & timed boost, Backup Health & Pipeline Ledger, Storage Rescue " +
+        "Dry-Run Planner, Library Power (Smart Views, Date-Drift Audit & Manifest Export), Comfort & Cleanup " +
+        "declutter filters, Flag Manager with Snapshots/JSON import-export, native Toolkit, and media engine " +
+        "& AI fixes. Stock-first: every extra ships OFF until toggled.",
     default = true,
 ) {
     compatibleWith(AppCompatibilities.GOOGLE_PHOTOS)

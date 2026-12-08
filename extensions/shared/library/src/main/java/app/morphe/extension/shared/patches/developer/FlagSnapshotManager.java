@@ -74,6 +74,60 @@ public final class FlagSnapshotManager {
         }
     }
 
+    /**
+     * Validates and imports a serialized flag snapshot JSON string (as exported by
+     * {@link FlagSnapshotCodec#encode}) into app-private snapshot storage.
+     *
+     * @return the persisted {@link SavedSnapshot}, or {@code null} if {@code rawJson} is empty,
+     *         malformed, or cannot be written.
+     */
+    public static SavedSnapshot importSnapshotJson(Context context, String rawJson) {
+        if (context == null || rawJson == null) return null;
+        String trimmed = rawJson.trim();
+        if (trimmed.isEmpty() || trimmed.length() > 2 * 1024 * 1024) return null;
+        if (!trimmed.startsWith("{") || !trimmed.endsWith("}")) return null;
+        int arrIdx = trimmed.indexOf("\"entries\":[");
+        if (arrIdx < 0 || !trimmed.contains("\"label\":")) return null;
+        int arrContentStart = arrIdx + "\"entries\":[".length();
+        int arrEnd = trimmed.lastIndexOf(']');
+        if (arrEnd < arrContentStart) return null;
+
+        FlagSnapshotCodec.Snapshot decoded = FlagSnapshotCodec.decode(trimmed);
+        if (decoded == null) return null;
+        String entriesSlice = trimmed.substring(arrContentStart, arrEnd).trim();
+        if (!entriesSlice.isEmpty() && decoded.flags.isEmpty()) {
+            return null;
+        }
+
+        try {
+            long now = System.currentTimeMillis();
+            long ts = decoded.timestampMs > 0L ? decoded.timestampMs : now;
+            String label = (decoded.label != null && !decoded.label.trim().isEmpty())
+                    ? decoded.label.trim()
+                    : "Imported Snapshot";
+            String canonical = FlagSnapshotCodec.encode(label, ts, decoded.flags);
+
+            File d = dir(context);
+            if (!d.exists()) {
+                d.mkdirs();
+            }
+            File out = new File(d, "snap_" + now + ".json");
+            int suffix = 1;
+            while (out.exists()) {
+                out = new File(d, "snap_" + (now + suffix++) + ".json");
+            }
+            try (FileOutputStream fos = new FileOutputStream(out)) {
+                fos.write(canonical.getBytes(StandardCharsets.UTF_8));
+            }
+            pruneOld(d);
+            FlagSnapshotCodec.Snapshot saved = FlagSnapshotCodec.decode(canonical);
+            return saved != null ? new SavedSnapshot(out, saved) : null;
+        } catch (Throwable t) {
+            Logger.printException(() -> "Failed to import flag snapshot JSON", t);
+            return null;
+        }
+    }
+
     public static List<SavedSnapshot> listSnapshots(Context context) {
         List<SavedSnapshot> list = new ArrayList<>();
         if (context == null) return list;
