@@ -60,8 +60,8 @@ De-Vanced's authors and run forward to anyone who receives this bundle.
 
 ### Why this repository ships a LICENSE file and upstream does not
 
-MGP's README declares GPL-3.0, but no license text exists anywhere in the inherited history — this
-tree's full history contains no `LICENSE` file at any commit (`git log --all -- LICENSE` is empty),
+MGP's README declares GPL-3.0, but no license text existed anywhere in the inherited upstream history
+prior to fork commit `b925329` (`git log b925329 -- LICENSE` is empty),
 and that history includes the De-Vanced lineage MGP forked from. A declaration without the text makes
 the grant incomplete: GPL-3.0 §4 and §5 condition conveyance of object code and modified source on
 **including a copy of the License**. Adding the canonical text is therefore not a license change — it

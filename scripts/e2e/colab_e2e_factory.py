@@ -32,7 +32,7 @@ STOCK = f"{APKS}/stock"
 TOOLS = "/content/e2e/tools"
 SHOTS = "/content/e2e/screenshots"
 TOKEN = os.environ.get("GITHUB_TOKEN", "")
-BRANCH = os.environ.get("BRANCH", "feat/v1-release-candidate")
+BRANCH = os.environ.get("BRANCH", "main")
 SKIP_BUILD = os.environ.get("SKIP_BUILD", "0") == "1"
 
 os.environ["ANDROID_HOME"] = SDK

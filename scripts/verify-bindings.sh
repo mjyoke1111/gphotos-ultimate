@@ -26,11 +26,11 @@ if [[ $# -ge 1 && "$1" == *.mpp ]]; then
     MPP_PATH="$1"
     shift
 else
-    MPP_PATH="$(ls -t "$REPO_ROOT"/patches/build/libs/patches-*.mpp 2>/dev/null | head -n 1 || true)"
+    MPP_PATH="$(ls -t "$REPO_ROOT"/patches/build/libs/patches-*.mpp 2>/dev/null | grep -vE '(-sources|-javadoc)\.mpp$' | head -n 1 || true)"
 fi
 
 if [[ -z "$MPP_PATH" || ! -f "$MPP_PATH" ]]; then
-    echo "ERROR: No .mpp bundle found. Build first with ./gradlew buildAndroid" >&2
+    echo "ERROR: No .mpp bundle found. Build first with ./gradlew :patches:buildAndroid" >&2
     exit 1
 fi
 

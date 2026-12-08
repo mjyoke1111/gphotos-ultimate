@@ -72,7 +72,9 @@ jobs:
         with:
           name: gphotos-ultimate-mpp-manual
           path: |
-            patches/build/libs/*.mpp
+            patches/build/libs/patches-*.mpp
+            !patches/build/libs/*-sources.mpp
+            !patches/build/libs/*-javadoc.mpp
             patches-list.json
           if-no-files-found: error
           retention-days: 7

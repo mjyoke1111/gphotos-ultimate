@@ -18,10 +18,10 @@ body:
       label: MicroG / GmsCore Build
       description: |
         What microG / GmsCore build is installed on your device?
-        Morphe Google Photos requires **Morphe MicroG-RE** for proper map and service support.
+        GPhotos Ultimate requires **Morphe MicroG-RE** for proper map and service support.
       options:
         - "Morphe MicroG-RE (from https://github.com/MorpheApp/MicroG-RE/releases) [Supported]"
-        - "ReVanced GmsCore (Unsupported - causes map crashes #67)"
+        - "ReVanced GmsCore (Unsupported - known to cause map crashes)"
         - "Upstream microG / Other variant"
         - "Rooted / Native Google Play Services (No MicroG)"
     validations:

@@ -281,14 +281,15 @@ All six sections are **new Morphe Settings groups, default OFF, live-toggleable*
 `createPreferenceItem` / `createSwitchPreferenceItem` helpers. No new patch is required to ship a section's
 UI; a new patch is required only when a section needs a bytecode surface that is not already bound.
 
-| Section | Settings insert point | New L1 package | L2 home | Binds / consumes | Ships |
+| Section | Settings insert point | L1 patch surface | L2 home | Binds / consumes | Ships |
 |---|---|---|---|---|---|
-| **Backup Health** | after *Backup & Storage* | `googlephotos/misc/health/` | `patches/backup/` (+ `health/`) | `PhotosBackupHelper` (`MORPHE_BACKUP`), `DeviceSpoofHelper.ensureStoragePolicy`, upload-state model | v1.0.0 |
-| **Storage Rescue** | after *Backup Health* | `googlephotos/misc/storage/` | `patches/storage/` | download URL binding, `MediaExport`, `ExportSafety`, re-encode + EXIF path | v1.x |
-| **Library Power** | after *Toolkit & Media Management* | `googlephotos/misc/library/` | `patches/library/` | `StorageScanner`, `ImageSimilarityEngine`, `DedupBreaker`, `PhotosTimelineFilter`, album builder bindings | v1.x |
-| **Comfort & Cleanup** | after *Interface & Navigation* | `googlephotos/misc/cleanup/` | `patches/cleanup/` | string/notification hooks, `PhotoFlagsRegistry` memory categories | v1.0.0 |
-| **Automation** | after *Library Power* | `googlephotos/misc/automation/` | `patches/automation/` | media insert observer, toolkit action dispatch, dry-run audit log | v2.x |
-| **Developer Mode** | before *Diagnostics & Logs* | `googlephotos/misc/developer/` | `patches/developer/` | `PhotoFlagsRegistry` risk metadata, `SessionLogManager`, flag snapshot/diff | v2.x |
+| **Full-Speed Background Network** | after *Backup & Storage* | `SharedExtensionPatch.kt` (non-exported service + receiver + non-dangerous perms) | `patches/network/` | `FullSpeedNetworkService`, `FullSpeedSchedule`, `ThermalGovernor`, `TrafficStats`, `AlarmManager` | **v1.0.0** |
+| **Backup Health & Pipeline Ledger** | after *Network & Transfer Speed* | reuses `PhotosBackupHelper` + `ToolkitBindings` | `patches/backup/health/` | `MORPHE_BACKUP` log buffer, `QuotaLedgerScreen` (read-only Photos SQLite, GmsCore, Doze) | **v1.0.0** (retry `v1.x`) |
+| **Comfort & Cleanup** | after *Backup Health* | reuses `PhenotypeFlagManager` | `patches/comfort/` | 7 curated Phenotype declutter flags in `ComfortCleanup` + `ComfortCleanupScreen` | **v1.0.0** (upsells `v1.x`) |
+| **Flag Snapshots & Diff** | inside *Flags & Experiments* | reuses `PhenotypeFlagManager` | `patches/developer/` | `FlagSnapshotCodec`, `FlagSnapshotManager`, `FlagSnapshotScreen` | **v1.0.0** |
+| **Storage Rescue** | planned (after *Backup Health*) | planned `googlephotos/misc/storage/` | planned `patches/storage/` | download URL binding, `MediaExport`, `ExportSafety`, re-encode + EXIF path | planned `v1.x` |
+| **Library Power** | planned (after *Toolkit*) | planned `googlephotos/misc/library/` | planned `patches/library/` | `StorageScanner`, `ImageSimilarityEngine`, `DedupBreaker`, `PhotosTimelineFilter` | planned `v1.x` |
+| **Automation** | planned (after *Library Power*) | planned `googlephotos/misc/automation/` | planned `patches/automation/` | media insert observer, toolkit action dispatch, dry-run audit log | planned `v2.x` |
 
 Per-section definition of "plugs in": one settings group, one `Fingerprints.kt` (possibly empty for pure
 reuse), one feature body, one spec in `docs/specs/`, one entry in `tests/` proving the off state is stock.
@@ -312,7 +313,7 @@ version break.
 git fetch upstream
 git switch -c sync/upstream-$(date +%Y%m%d) upstream/main   # or from dev, see below
 git merge --no-ff upstream/main
-./gradlew :patches:compileKotlin && sh tests/security/run.sh && sh tests/fixes/run.sh
+./gradlew :patches:compileKotlin && sh tests/security/run.sh && sh tests/fixes/run.sh && sh tests/ultimate/run.sh
 git switch dev && git merge --no-ff sync/upstream-$(date +%Y%m%d)
 ```
 
@@ -401,8 +402,11 @@ the surface to `REQUIRED_BINDINGS` **only** once it is stable across three conse
 
 1. **Stock first.** With everything off, behaviour is stock Photos. Only the spoof engine and the GmsCore
    layer are default-on, and both are invisible plumbing.
-2. **No new permissions.** The bundle adds none; the diagnostic provider is `exported="false"`. Any feature
-   needing a permission ships behind an explicit user action that triggers the stock permission flow.
+2. **No new dangerous/runtime permissions.** The bundle declares only deduplicated standard non-dangerous
+   network/foreground permissions (`WAKE_LOCK`, `ACCESS_WIFI_STATE`, `ACCESS_NETWORK_STATE`,
+   `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC`) for the opt-in Full-Speed service; all added
+   manifest components (`DiagnosticProvider`, `FullSpeedNetworkService`, `FullSpeedScheduleReceiver`) are
+   strictly `exported="false"`. Any feature needing a dangerous permission triggers the stock Android prompt.
 3. **No new network endpoints** except documented Google CDNs already used by the app (MDD models, fonts)
    and the flag client that mirrors stock behaviour.
 4. **Live settings.** No feature may require a re-patch to enable or disable.

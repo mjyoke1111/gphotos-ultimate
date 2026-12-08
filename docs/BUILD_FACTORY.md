@@ -87,8 +87,7 @@ Findings that shaped the scripts — re-check after CLI upgrades:
   with a clear marker) and the wrapper gates on the `FACTORY-RESULT: OK` /
   `FACTORY-RESULT: FAIL` markers in the **streamed stdout** — not in the executed
   `.ipynb`, whose cell sources contain those strings by definition.
-- Repo is **private**: `git ls-remote` without credentials returns 128 and the
-  API returns 404, so a token is mandatory for cloning.
+- Repo is **public** (`mjyoke1111/gphotos-ultimate`); a read-scoped `GITHUB_TOKEN` is still required for GitHub Packages (`MorpheApp/registry`) or `--upload-release`.
 - GPU/TPU shapes are pointless here (JVM build), cost more compute units, and
   are not requested. Account balance visible via `colab usage`.
 - Colab *secrets panel* (`google.colab.userdata`) exists on CLI-driven kernels
@@ -108,8 +107,8 @@ scripts/colab/run_nightly.sh --keep-session        # debug: keep the VM, `colab 
 
 What the wrapper does, in order: resolves the token → `colab new` →
 `colab exec -f build_factory.ipynb --env …` (retry once on connection loss) →
-asserts the executed notebook ends with `FACTORY-OK` and contains no
-`FACTORY FAILURE` marker → `colab download`s the artifacts → verifies
+asserts the streamed output ends with `FACTORY-RESULT: OK` and contains no
+`FACTORY-RESULT: FAIL` marker → `colab download`s the artifacts → verifies
 `sha256sum -c` locally → `colab stop`. Artifacts land in
 `dist/nightly/<utc-ts>-<ref>/` (gitignored):
 
@@ -184,8 +183,7 @@ at the built commit, and `patches-bundle.json` (what Morphe Manager reads).
 3. Sign in; confirm the Pixel-identity spoof plumbing works (original-quality
    backup shows 0 bytes quota).
 4. Open Morphe Settings: every Ultimate section reads **OFF** by default.
-5. Flip one toggle live (e.g. AMOLED theme) and confirm it applies without
-   re-patching.
+5. Flip one live toggle (e.g. **Full-Speed Background Network** or a **Comfort & Cleanup** declutter switch) and confirm it applies immediately without re-patching.
 
 The full pre-merge checklist lives in `docs/RELEASING.md`.
 
@@ -208,6 +206,7 @@ Quick edit checks that need no SDK (same as CI's first job):
 ```bash
 sh tests/security/run.sh
 sh tests/fixes/run.sh
+sh tests/ultimate/run.sh
 ```
 
 ---

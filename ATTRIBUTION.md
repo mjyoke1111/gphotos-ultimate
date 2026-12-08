@@ -89,7 +89,7 @@ is a separate artifact and is not claimed by this document.
 | Engine jar bundles the GPL text (35149 bytes) | `unzip -l …/morphe-patcher-2.0.1.jar \| grep -i license` |
 | Userscript is MIT, v3.3.0, author xob0t | `==UserScript==` header of `…/assets/toolkit/google_photos_toolkit.user.js` (`@license MIT`, `@author xob0t`, `@version 3.3.0`) |
 | Userscript ships verbatim | only one commit ever touched the asset (`04d6868`, inherited from upstream history); no local modification in this tree, header intact |
-| MGP declares GPL-3.0 without shipping text | MGP README license section; `git log --all -- LICENSE` in this tree is empty, i.e. no license file ever existed in the inherited history |
+| MGP declares GPL-3.0 without shipping text | MGP README license section; `git log b925329 -- LICENSE` (inherited upstream history prior to fork) is empty |
 | Shipped patch set is Morphe Core / AMOLED / GmsCore / Custom branding | `patches-bundle.json`, `PATCHES.md`, `README.md` supported-versions table |
 | No code from referenced-only projects | tree search for their identifiers (`gpmc`, `gotohp`, `Pixelify`, `deduper`, Takeout helpers, GMS-Flags, XposedPhotosFIX) returns documentation references only |
 

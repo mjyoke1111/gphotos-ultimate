@@ -39,6 +39,11 @@ google-services.json
 # NPM modules
 node_modules/
 
+# Python caches & static site staging
+__pycache__/
+*.pyc
+_site/
+
 # Local copy of upstream ReVanced sources (do not commit)
 revanced-patches/
 

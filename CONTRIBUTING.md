@@ -44,8 +44,9 @@ patches/src/main/kotlin/app/morphe/patches/googlephotos/   patch definitions, by
 patches/src/main/kotlin/app/morphe/patches/shared/         shared settings/fingerprint helpers
 patches/src/main/resources/app/morphe/patches/             patch-time resources
 extensions/shared/library/src/main/java/app/morphe/extension/  on-device runtime code
-tests/security/                                            security regression suite (javac only)
-tests/fixes/                                               timeline/SQL fix regression suite
+tests/security/                                            security regression suite (193 checks, javac only)
+tests/fixes/                                               timeline/SQL fix regression suite (154 + 5 checks)
+tests/ultimate/                                            Ultimate engine, schedule, snapshot & contract suite (86 checks)
 scripts/verify-bindings.sh                                 binding check against stock APKs
 .github/scripts/                                           release-time generators
 docs/specs/                                                feature specs (Backup Health, Storage Rescue, ...)
@@ -62,6 +63,7 @@ docs/specs/                                                feature specs (Backup
 | Regenerate `patches-list.json` | `./gradlew generatePatchesList` |
 | Security regressions | `sh tests/security/run.sh` |
 | Fix regressions (timeline SQL) | `sh tests/fixes/run.sh` |
+| Ultimate feature checks | `sh tests/ultimate/run.sh` |
 | Binding check (needs CLI + APK) | `MORPHE_CLI=/path/to/morphe-cli ./scripts/verify-bindings.sh patches/build/libs/patches-*.mpp stock_apks/*.apk` |
 | Node deps for release work | `npm ci` |
 | Regenerate README/PATCHES tables | `python3 .github/scripts/generate_patches_readme.py <owner/repo> <branch>` |
@@ -77,7 +79,7 @@ stock Google Photos APK with Morphe Manager before opening a PR — see the
 | Branch | Purpose | Publishes |
 |---|---|---|
 | `main` | Stable channel. Protected, PR-only. | `latest` → `v1.0.0`, `v1.1.0`, … |
-| `dev` | Integration branch for the next release. | prerelease `dev` → `v1.0.0-dev.N` |
+| `dev` | Integration branch for the next release. | prerelease `dev` → `v1.1.0-dev.N` |
 | `feat/<slug>` | New capability or feature section. | nothing |
 | `fix/<slug>` | Bug fix. | nothing |
 | `chore/<slug>`, `docs/<slug>` | Tooling, CI, docs. | nothing |

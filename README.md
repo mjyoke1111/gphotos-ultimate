@@ -9,12 +9,12 @@
 **Stock Google Photos by default. Unlimited backup out of the box. Every power tool opt-in, live, reversible.**
 
 <p>
-  <a href="https://github.com/mjyoke1111/gphotos-ultimate/actions/workflows/ci.yml"><img src="https://github.com/mjyoke1111/gphotos-ultimate/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="https://github.com/mjyoke1111/gphotos-ultimate/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/mjyoke1111/gphotos-ultimate/ci.yml?branch=main&style=flat-square&label=CI" alt="CI Status" /></a>
   <a href="https://github.com/mjyoke1111/gphotos-ultimate/releases/latest"><img src="https://img.shields.io/github/v/release/mjyoke1111/gphotos-ultimate?style=flat-square&label=release&color=0ea5e9" alt="Latest Release" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-22c55e?style=flat-square" alt="License: GPL-3.0" /></a>
   <a href="#-supported-google-photos-versions"><img src="https://img.shields.io/badge/Google%20Photos-8.0.0%20%E2%80%93%208.3.0-2dd4bf?style=flat-square" alt="Supported Google Photos 8.0.0 - 8.3.0" /></a>
-  <a href="docs/TESTING.md"><img src="https://img.shields.io/badge/emulator%20E2E-18%2F18%20passing-8b5cf6?style=flat-square" alt="Emulator E2E Verified" /></a>
-  <a href="https://morphe.software"><img src="https://img.shields.io/badge/Morphe%20Manager-compatible-f59e0b?style=flat-square" alt="Morphe Manager Compatible" /></a>
+  <a href="#-verification--what-it-works-means-here"><img src="https://img.shields.io/badge/live%20E2E-38%2F38%20(8.0%20%2B%208.3)-8b5cf6?style=flat-square" alt="Live Emulator E2E 38/38 Passing" /></a>
+  <a href="https://mjyoke1111.github.io/gphotos-ultimate/"><img src="https://img.shields.io/badge/project%20site-live-f59e0b?style=flat-square" alt="Live Project Site" /></a>
 </p>
 
 <p>
@@ -24,14 +24,14 @@
 </p>
 
 <p>
+  <a href="https://mjyoke1111.github.io/gphotos-ultimate/"><b>Interactive Project Site &amp; Simulator</b></a> &nbsp;&middot;&nbsp;
   <a href="#-install--three-steps-zero-setup">Install</a> &nbsp;&middot;&nbsp;
   <a href="#-the-ultimate-engine">Features</a> &nbsp;&middot;&nbsp;
   <a href="#-live-screenshots">Screenshots</a> &nbsp;&middot;&nbsp;
   <a href="#-architecture">Architecture</a> &nbsp;&middot;&nbsp;
-  <a href="#-supported-google-photos-versions">Versions</a> &nbsp;&middot;&nbsp;
   <a href="#-verification--what-it-works-means-here">Verification</a> &nbsp;&middot;&nbsp;
-  <a href="#%EF%B8%8F-honest-shipped-vs-planned">Roadmap</a> &nbsp;&middot;&nbsp;
-  <a href="NOTICE.md">Credits</a>
+  <a href="#-honest-shipped-vs-planned">Roadmap</a> &nbsp;&middot;&nbsp;
+  <a href="https://github.com/mjyoke1111/gphotos-ultimate/discussions">Discussions</a>
 </p>
 
 </div>
@@ -41,6 +41,18 @@
 ## Why GPhotos Ultimate
 
 [Morphe Google Photos (MGP)](https://github.com/Akash-Sriram/morphe-google-photos) solved the hard part: unmetered Pixel backup, decoupled DCIM, non-root GmsCore support, and a native Material 3 settings screen inside Google Photos. **GPhotos Ultimate** keeps **100% of MGP intact** and adds the daily-driver engine power users actually need — unthrottled background transfers on a schedule, honest backup diagnostics & local SQLite ledger, reversible UI decluttering, and safe flag snapshots — all behind live toggles that change nothing until you flip them.
+
+| Capability | Stock Photos | Upstream MGP | **GPhotos Ultimate** |
+|---|:---:|:---:|:---:|
+| Unlimited 0-byte Pixel XL / Pixel 5 backup profiles + Auto-Sync | ❌ | ✅ | ✅ |
+| Decoupled DCIM, per-folder backup, timeline filter, AMOLED, MicroG-RE, Toolkit | ❌ | ✅ | ✅ |
+| **Full-Speed Background Network Engine** (DataSync FGS, Wi-Fi/WakeLock, schedule, thermal cut-out) | ❌ | ❌ | ✅ (`OFF` by default) |
+| **Backup Health & Pipeline Ledger** (classified `MORPHE_BACKUP` console + read-only SQLite audit) | ❌ | ❌ | ✅ (`OFF` by default) |
+| **Comfort & Cleanup** (7 reversible Phenotype declutter filters + 1-tap reset) | ❌ | ❌ | ✅ (`OFF` by default) |
+| **Flag Snapshots & Diff** (JSON backups, risk tiers, 1-tap rollback) | ❌ | ❌ | ✅ |
+| Dual-version live Android emulator E2E (`8.0.0` + `8.3.0`) + SLSA provenance + `SHA256SUMS` | — | — | ✅ (`38 / 38` passing) |
+
+### Three non-negotiable commitments
 
 | Commitment | What it means in practice |
 |---|---|
@@ -85,13 +97,13 @@ When Google Photos leaves the foreground, Android demotes the process out of for
 
 When enabled, GPhotos Ultimate:
 
-1. Promotes Google Photos via a **non-exported `FOREGROUND_SERVICE_TYPE_DATA_SYNC` service** (`FullSpeedNetworkService`), using foreground `startService()` with an `IllegalStateException` fallback to `startForegroundService()` and `START_NOT_STICKY` semantics — eliminating Android 8–15 cold-start `RemoteServiceException` crashes.
+1. Promotes Google Photos via a **non-exported `FOREGROUND_SERVICE_TYPE_DATA_SYNC` service** (`FullSpeedNetworkService`), using foreground `startService()` with an `IllegalStateException` fallback to `startForegroundService()`, `START_NOT_STICKY` semantics, and Android 15 `onTimeout` graceful standby — preventing Android 8–15 `RemoteServiceException` crashes.
 2. Acquires `WIFI_MODE_FULL_LOW_LATENCY` (API 29+) / `WIFI_MODE_FULL_HIGH_PERF` plus a **bounded `PARTIAL_WAKE_LOCK`** slice renewed only while guards and thermals remain healthy.
 3. Arms an **`AlarmManager` transition alarm** (`FullSpeedScheduleReceiver`, non-exported) for schedule window boundaries — including overnight wrap-around windows like `23:00 – 07:00` — and re-arms cleanly across cold launches.
 4. Monitors device thermals through **`ThermalGovernor`** and automatically releases locks at battery ≥ 46 °C or OS critical thermal status, resuming cleanly once cooled below 42 °C.
-5. Displays **real kernel UID counters** (`TrafficStats.getUidTxBytes` / `getUidRxBytes`) in both the live notification (`id=49102`) and the settings sheet.
+5. Displays **real kernel UID counters** (`TrafficStats.getUidTxBytes` / `getUidRxBytes`) in both the live monochrome notification (`id=49102`) and the settings sheet.
 
-Read the full spec in [docs/specs/full-speed-network.md](docs/specs/full-speed-network.md).
+Try the interactive schedule & thermal simulator on the **[live project site](https://mjyoke1111.github.io/gphotos-ultimate/#simulator)**, or read [docs/specs/full-speed-network.md](docs/specs/full-speed-network.md).
 
 </details>
 
@@ -99,21 +111,21 @@ Read the full spec in [docs/specs/full-speed-network.md](docs/specs/full-speed-n
 
 ## 📸 Live Screenshots
 
-Every screen below is captured directly from a real patched `gphotos-ultimate` APK running with **Morphe MicroG-RE** on our automated Android 10 emulator end-to-end suite — zero mockups.
+Every screen below is captured directly from the **live published `patches-1.0.0.mpp`** running on Google Photos with **Morphe MicroG-RE 7.5.0** in our automated Android 10 emulator end-to-end suite — zero mockups.
 
 <table>
   <tr>
     <td align="center" width="33%">
-      <img src="docs/assets/screenshots/emu-02-settings-top.png" alt="Morphe Settings — Ultimate sections" width="100%" /><br />
-      <sub><b>Morphe Settings Hub</b><br />Live status chips, Backup, Full-Speed &amp; Health</sub>
+      <img src="docs/assets/screenshots/emu-02-settings-top.png" alt="Morphe Settings v1.0.0 — Ultimate sections" width="100%" /><br />
+      <sub><b>Morphe Settings Hub (v1.0.0)</b><br />Live status chips, Backup, Full-Speed &amp; Health</sub>
     </td>
     <td align="center" width="33%">
       <img src="docs/assets/screenshots/emu-03-schedule-dialog.png" alt="Full-Speed schedule, guards and presets" width="100%" /><br />
       <sub><b>Speed Schedule &amp; Guards</b><br />Time-window pickers, presets, Wi-Fi &amp; thermal guards</sub>
     </td>
     <td align="center" width="33%">
-      <img src="docs/assets/screenshots/emu-04-settings-active.png" alt="Full-Speed active — live chip and transfer counters" width="100%" /><br />
-      <sub><b>Full-Speed Active</b><br />Live <code>Full Active</code> chip &amp; foreground DataSync priority</sub>
+      <img src="docs/assets/screenshots/emu-04-settings-active.png" alt="Full-Speed active — live chip and monochrome status bar icon" width="100%" /><br />
+      <sub><b>Full-Speed Active</b><br />Live <code>Full Active</code> chip &amp; monochrome DataSync notification</sub>
     </td>
   </tr>
   <tr>
@@ -147,7 +159,7 @@ Every screen below is captured directly from a real patched `gphotos-ultimate` A
 ## 🎯 Supported Google Photos Versions
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.0.0](https://github.com/mjyoke1111/gphotos-ultimate/releases/tag/v1.0.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**4 patches** across **1 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.0.0](https://github.com/mjyoke1111/gphotos-ultimate/releases/tag/v1.0.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**4 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
@@ -157,16 +169,16 @@ Every screen below is captured directly from a real patched `gphotos-ultimate` A
 <details>
 <summary><b>All targeted builds (8.0.0 stable anchor → 8.3.0 latest)</b></summary>
 
-| Version | Tier | Binding Verification |
+| Version | Tier | Verification Evidence (`patches-1.0.0.mpp`) |
 |---|---|---|
-| `8.0.0.1011730683` | **Stable anchor** | 100% bindings + 18/18 Android emulator E2E |
+| `8.0.0.1011730683` | **Stable anchor** | 100% bindings (0 warnings) + **19/19 live Android 10 emulator E2E** (0 crashes) |
 | `8.1.0.1020990585` | Experimental | Supported in bundle |
 | `8.1.0.1023737660` | Experimental | Supported in bundle |
 | `8.2.0.1023899193` | Experimental | Supported in bundle |
 | `8.2.0.1026567706` | Experimental | Supported in bundle |
 | `8.2.1.1030128190` | Experimental | Supported in bundle |
 | `8.2.1.1030301731` | Experimental | Supported in bundle |
-| `8.3.0.1032258758` | Experimental (latest) | 100% bindings verified (`0` warnings/errors) |
+| `8.3.0.1032258758` | Experimental (latest) | 100% bindings (0 warnings) + **19/19 live Android 10 emulator E2E** (0 crashes) |
 
 </details>
 
@@ -196,26 +208,40 @@ Ultimate is a strict superset of [Morphe Google Photos (MGP)](https://github.com
 
 ## ✅ Verification — What "It Works" Means Here
 
-Nothing is claimed shipped without an executable gate. Full reproduction steps and emulator report format live in **[docs/TESTING.md](docs/TESTING.md)** and the per-release ledger in **[docs/STATUS.md](docs/STATUS.md)**.
+Nothing is claimed shipped without an executable gate. Full reproduction commands and emulator harnesses live in **[docs/TESTING.md](docs/TESTING.md)** and the per-release ledger in **[docs/STATUS.md](docs/STATUS.md)**.
 
-| Gate | Evidence |
+| Gate | Live Evidence (`v1.0.0`) |
 |---|---|
-| **Offline regression suites** | **438 checks** passing in CI on every push: 193 security, 154 fix + 5 real SQLite timeline queries, 86 Ultimate engine/schedule/codec/contract checks (`tests/`) |
-| **Patch-time symbol bindings** | `scripts/verify-bindings.sh` — **100% bindings resolved, 0 warnings/errors** on both `8.0.0.1011730683` (stable) and `8.3.0.1032258758` (latest) |
-| **Real patched APK** | `morphe-cli patch` → `zipalign` → `apksigner verify` (APK Signature Scheme v2 + v3), official Google certificate verified on stock inputs |
-| **Android runtime E2E** | **18 / 18 checks passing** on Android 10 (API 29) emulator (`scripts/e2e/colab_e2e_factory.py`): cold launch, stock-first OFF, Morphe Settings, schedule dialog, live `dataSync` foreground service + `WakeLock` + notification (`49102`), unfocused survival (`KEYCODE_HOME`), `AlarmManager` scheduling, force-stop + cold-relaunch auto-restore, clean disable, Pipeline Ledger, Comfort & Cleanup Phenotype write, Flag Snapshots save + diff, and zero `FATAL EXCEPTION` / `RemoteServiceException` crashes |
-| **Release supply chain** | CI-gated `semantic-release` publishing `.mpp` bundle, `SHA256SUMS`, SLSA build provenance attestation, and instant jsDelivr CDN purge for Morphe Manager |
+| **Offline regression suites** | **438 / 438 checks** passing in CI on every push: 193 security, 154 fix + 5 real SQLite timeline queries, 86 Ultimate engine/schedule/codec/contract checks (`tests/`) |
+| **Patch-time symbol bindings** | `scripts/verify-bindings.sh` — **100% bindings resolved, 0 warnings/errors** on both `8.0.0.1011730683` and `8.3.0.1032258758` using the published `patches-1.0.0.mpp` |
+| **Real patched APK** | `morphe-cli patch` → `zipalign` → `apksigner verify` (APK Signature Scheme v2 + v3), official Google certificate (`SHA-1 24bb24c0...`) verified on both stock inputs |
+| **Dual-build Android runtime E2E** | **38 / 38 checks passing** (**19/19** on `8.0.0.1011730683` + **19/19** on `8.3.0.1032258758`) on live Android 10 (API 29) emulators with MicroG-RE 7.5.0 ([colab_live_release_e2e.py](scripts/e2e/colab_live_release_e2e.py)): stock-first OFF, live `v1.0.0` header pill, schedule dialog, foreground `dataSync` service + `WakeLock` + monochrome notification (`49102`), unfocused survival, `AlarmManager` schedule, force-stop cold auto-restore, clean disable, Pipeline Ledger, Comfort Phenotype write, Flag Snapshots save + diff, and **0 `FATAL EXCEPTION` / `RemoteServiceException` crashes** |
+| **Release supply chain** | CI-gated `semantic-release` publishing `patches-1.0.0.mpp` (`sha256: f6baeea1...`), clean `SHA256SUMS`, SLSA build provenance attestation, and jsDelivr CDN purge |
+
+<details>
+<summary><b>🔐 Verify your downloaded bundle (SHA-256 + SLSA provenance)</b></summary>
+
+```bash
+curl -fsSLO https://github.com/mjyoke1111/gphotos-ultimate/releases/download/v1.0.0/patches-1.0.0.mpp
+curl -fsSLO https://github.com/mjyoke1111/gphotos-ultimate/releases/download/v1.0.0/SHA256SUMS
+sha256sum -c SHA256SUMS
+gh attestation verify patches-1.0.0.mpp --repo mjyoke1111/gphotos-ultimate
+```
+
+Security policy and trust boundaries: **[SECURITY.md](SECURITY.md)**.
+
+</details>
 
 ---
 
-## 🗺️ Honest Shipped-vs-Planned
+## 🧭 Honest Shipped-vs-Planned
 
 | Section | Status | Shipped in `v1.0.0` | Next |
 |---|:---:|---|---|
-| **Full-Speed Background Network** | ✅ | Foreground `dataSync` engine, time-window schedule, Wi-Fi/charging guards, `ThermalGovernor` cut-out, live `TrafficStats` counters | Per-transfer diagnostics (`v1.x`) |
+| **Full-Speed Background Network** | ✅ | Foreground `dataSync` engine, time-window schedule, Wi-Fi/charging guards, `ThermalGovernor` cut-out, live `TrafficStats` counters, Android 15 `onTimeout` safety | Per-transfer diagnostics (`v1.x`) |
 | **Backup Health** | ✅ | Classified error console over real `MORPHE_BACKUP` log path | Item-level retry + queue priority (`v1.x`) |
 | **Pipeline & Storage Ledger** | ✅ | Spoof / GmsCore / Toolkit bindings / Doze self-check + read-only SQLite counts | Historical quota ledger (`v1.x`) |
-| **Comfort & Cleanup** | ✅ | 7 reversible Phenotype-backed declutter filters | Upsell / print-store view suppression (`v1.x`) |
+| **Comfort & Cleanup** | ✅ | 7 reversible Phenotype-backed declutter filters + 1-tap reset | Upsell / print-store view suppression (`v1.x`) |
 | **Flag Snapshots & Diff** | ✅ | Local JSON snapshots, diff with risk tiers, one-tap restore | Portable share/import bundles (`v1.x`) |
 | **Storage Rescue** | 🧭 | — | Local re-encode to Storage Saver, verified free-up-space (`v1.x`) |
 | **Library Power** | 🧭 | — | Smart albums, cloud dedup, Takeout date restorer, migration exporter (`v1.x`) |
@@ -226,7 +252,18 @@ Nothing is claimed shipped without an executable gate. Full reproduction steps a
 ---
 
 <details>
-<summary><b>🛠 Build from source, release pipeline &amp; upstream lineage</b></summary>
+<summary><b>❓ FAQ &amp; Troubleshooting</b></summary>
+
+* **Why Morphe MicroG-RE instead of ReVanced GmsCore?** Google Photos maps and account services require **[Morphe MicroG-RE](https://github.com/MorpheApp/MicroG-RE/releases)** for non-root installs; ReVanced GmsCore causes map crashes.
+* **Can I keep stock Google Photos installed?** Yes. With `GmsCore support` enabled, the patched package installs side-by-side as `app.morphe.android.apps.photos`.
+* **Rooted device with genuine Google Play Services?** Uncheck `GmsCore support` before patching to keep the stock package name and native Play Services.
+* **What happens after 6 hours on Android 15+?** Android 15 enforces a 6-hour OS timeout on `dataSync` foreground services. `FullSpeedNetworkService.onTimeout()` stops cleanly and re-arms the schedule transition alarm without crashing.
+* **Morphe Manager isn't showing an update yet?** Wait a moment for jsDelivr CDN cache invalidation or refresh sources inside Morphe Manager (`patches-bundle.json` is automatically purged on every release).
+
+</details>
+
+<details>
+<summary><b>🛠 Build from source, runbook &amp; upstream lineage</b></summary>
 
 ```bash
 git clone https://github.com/mjyoke1111/gphotos-ultimate
@@ -242,8 +279,8 @@ sh tests/security/run.sh && sh tests/fixes/run.sh && sh tests/ultimate/run.sh
 MORPHE_CLI=/path/to/morphe-cli bash scripts/verify-bindings.sh patches/build/libs/patches-*.mpp stock_apks/*.apk
 ```
 
-* **Release pipeline:** Conventional commits → CI (`ci.yml`) → `semantic-release` (`release.yml`). `dev` publishes prereleases (`v1.x.y-dev.N`), `main` publishes stable releases. See [docs/RELEASING.md](docs/RELEASING.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
-* **Upstream merge contract:** Strictly additive in upstream-owned paths (`patches/.../shared/`, `patches/.../all/`) so `git fetch upstream && git merge` remains mechanical. See [ARCHITECTURE.md](ARCHITECTURE.md).
+* Full developer commands: [COMMANDS.md](COMMANDS.md) · Release pipeline: [docs/RELEASING.md](docs/RELEASING.md) · Contributing: [CONTRIBUTING.md](CONTRIBUTING.md).
+* **Upstream merge contract:** Strictly additive in upstream-owned paths (`patches/.../shared/`, `patches/.../all/`) so `git fetch upstream && git merge` remains mechanical ([ARCHITECTURE.md](ARCHITECTURE.md)).
 
 ```text
 RookieEnough/De-Vanced
@@ -259,4 +296,4 @@ RookieEnough/De-Vanced
 
 Built on [MorpheApp](https://github.com/MorpheApp) (`morphe-patcher` + Gradle toolchain), derived from [Morphe Google Photos](https://github.com/Akash-Sriram/morphe-google-photos) and [De-Vanced](https://github.com/RookieEnough/De-Vanced). The embedded userscript (`google_photos_toolkit.user.js` v3.3.0) and toolkit conventions come from [xob0t/Google-Photos-Toolkit](https://github.com/xob0t/Google-Photos-Toolkit) (MIT). Additional inspiration and roadmap attribution: Baltiapps/Pixelify-Google-Photos, mtalcott/google-photos-deduper, TheLastGimbus/GooglePhotosTakeoutHelper, mattwilson1024/google-photos-exif, anderbggo/GooglePhotosMatcher, garzj/google-photos-migrate, hmy0901/GPhotos-MediaScanner, polodarb/GMS-Flags-Reborn, and RevealedSoulEven/XposedPhotosFIX.
 
-Component-level provenance, full license texts, and derivative obligations: **[NOTICE.md](NOTICE.md)** · **[ATTRIBUTION.md](ATTRIBUTION.md)** · **[LICENSE](LICENSE)**.
+Component-level provenance, security policy, and license obligations: **[NOTICE.md](NOTICE.md)** · **[ATTRIBUTION.md](ATTRIBUTION.md)** · **[SECURITY.md](SECURITY.md)** · **[LICENSE](LICENSE)**.

@@ -1,5 +1,7 @@
 # Master Plan — gphotos-ultimate
 
+> **Historical bootstrap plan (v0.9 → v1.0.0).** For what actually shipped in `v1.0.0` and live verification evidence, see **[docs/STATUS.md](STATUS.md)**, **[docs/TESTING.md](TESTING.md)**, and **[README.md](../README.md)**. Any unshipped item below (`Storage Rescue`, `Library Power`, `Automation`, item-level Backup Health retry, view-hook upsell suppression) remains **planned for `v1.x` / `v2.x`** and is not claimed as shipped.
+
 Software-factory plan for the `gphotos-ultimate` patch bundle: what we are building, in what order, with
 which gates, and what "done" means for v1.0.0.
 
@@ -48,7 +50,7 @@ Google-Photos-Toolkit userscript, storage and toolkit utilities.
 
 ### 2.3 Non-goals
 
-- No new permissions, no new third-party network endpoints.
+- No new dangerous/runtime permissions (only deduplicated non-dangerous foreground/network declarations for the opt-in Full-Speed service; all added components are `exported="false"`), no new third-party network endpoints.
 - No telemetry, no accounts, no cloud service of our own.
 - No root-only features. Non-root (GmsCore/Shizuku) is the supported path; mount installs stay unavailable.
 - No client-side attempt to defeat server-side quota or attestation logic beyond the established spoof
@@ -244,7 +246,7 @@ Correctness and safety
 - [ ] G5 recorded as a written smoke run (device model, Android version, GmsCore build, Photos version,
       result per step).
 - [ ] OFF-state tests exist for every new section (`tests/` proves stock behaviour when disabled).
-- [ ] No new permissions in the patched manifest; diagnostic provider still `exported="false"`.
+- [ ] No new dangerous/runtime permissions in the patched manifest; all added manifest components remain `exported="false"`.
 
 Docs and compliance
 

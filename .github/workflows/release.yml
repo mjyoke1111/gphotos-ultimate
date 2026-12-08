@@ -70,13 +70,13 @@ jobs:
           set -uo pipefail
           for attempt in $(seq 1 90); do
             conclusion="$(gh api "repos/${GITHUB_REPOSITORY}/commits/${SHA}/check-runs" \
-              --jq '[.check_runs[] | select(.name == "Build patch bundle") | .conclusion] | first // "pending"' 2>/dev/null || echo pending)"
+              --jq '[.check_runs[] | select(.name == "Build patch bundle")] | sort_by(.id) | last | .conclusion // "pending"' 2>/dev/null || echo pending)"
             case "$conclusion" in
               success)
                 echo "::notice::CI is green for ${SHA}"
                 exit 0
                 ;;
-              failure|cancelled|timed_out|action_required|startup_failure)
+              failure|cancelled|timed_out|action_required|startup_failure|skipped)
                 echo "::error::CI concluded '${conclusion}' for ${SHA} — refusing to release"
                 exit 1
                 ;;
@@ -188,8 +188,7 @@ jobs:
         if: steps.release.outputs.new_release_published == 'true' && github.event.repository.private == false
         uses: actions/attest-build-provenance@v4
         with:
-          subject-name: 'GPhotos Ultimate Patches ${{ steps.release.outputs.new_release_git_tag }}'
-          subject-path: patches/build/libs/patches-*.mpp
+          subject-path: patches/build/libs/patches-${{ steps.release.outputs.new_release_version }}.mpp
 
       # Morphe Manager reads patches-bundle.json from the branch, so a stale CDN
       # copy hides the release from users for hours.
