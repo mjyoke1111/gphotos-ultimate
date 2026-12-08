@@ -1,3 +1,20 @@
+## [1.0.0](https://github.com/mjyoke1111/gphotos-ultimate/compare/v0.11.1...v1.0.0) (2026-12-08)
+
+### ⚠ BREAKING CHANGES
+
+* **Google Photos:** Promotes GPhotos Ultimate from 0.x preview to stable v1.0.0 with Full-Speed Background Network Engine + scheduler, Backup Health & Pipeline Ledger, Comfort & Cleanup (7 filters), Flag Snapshots & Diff, 100% 8.0.0/8.3.0 patch-time binding verification, and 18/18 Android 10 emulator E2E verification.
+
+### ✨ New Features
+
+* **Google Photos:** release GPhotos Ultimate v1.0.0 ([859f25c](https://github.com/mjyoke1111/gphotos-ultimate/commit/859f25cb3c4273418fb8a5e84a139f110f794d7c))
+* **Google Photos - Network,Ultimate,Brand:** Full-Speed Background Network Engine + schedule, Pipeline Ledger, Comfort Cleanup dialog, Flag Snapshots, and production brand assets ([98a98e3](https://github.com/mjyoke1111/gphotos-ultimate/commit/98a98e31c34e05593c6517c3123f61ee1b23e297))
+
+### 🐛 Bug Fixes
+
+* **Google Photos - Network:** monochrome FGS icon, Android 15 timeout safety, verified E2E screenshots and homepage overhaul ([9ddc0b6](https://github.com/mjyoke1111/gphotos-ultimate/commit/9ddc0b6fc6b3c8a57f9331e6863da24f514709f0))
+* **Google Photos - Network:** defer cold-start foreground service init and promote in onCreate ([910b59c](https://github.com/mjyoke1111/gphotos-ultimate/commit/910b59c5eecfacd695c369d4a3a2d50a780dd6ce))
+* **Google Photos - Network:** prefer startService in foreground and START_NOT_STICKY to prevent cold-start RemoteServiceException ([1fe333c](https://github.com/mjyoke1111/gphotos-ultimate/commit/1fe333c9e63aa1be8b3b1e8b54f31c4306d434c7))
+
 ## [0.10.0](https://github.com/mjyoke1111/gphotos-ultimate/compare/v0.9.0...v0.10.0) (2026-12-07)
 
 ### ✨ New Features
