@@ -9,6 +9,8 @@ javac --release 17 -d "$test_classes" \
     "$source_dir/patches/network/FullSpeedSchedule.java" \
     "$source_dir/patches/backup/health/BackupFailureParser.java" \
     "$source_dir/patches/developer/FlagSnapshotCodec.java" \
+    "$source_dir/patches/storage/StorageRescuePlanner.java" \
+    "$source_dir/patches/library/LibraryDateParser.java" \
     "$repo_dir/tests/ultimate/UltimateFeaturesTest.java"
 
 cd "$repo_dir"

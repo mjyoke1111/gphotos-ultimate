@@ -137,4 +137,48 @@ public final class FullSpeedSchedule {
         }
         return formatBytes(bytesPerSec) + "/s";
     }
+
+    /**
+     * Returns {@code true} when a timed boost expiry timestamp is set and has not yet elapsed.
+     */
+    public static boolean isTimedBoostActive(long nowMs, long timedUntilMs) {
+        return timedUntilMs > 0L && nowMs < timedUntilMs;
+    }
+
+    /**
+     * Returns the rounded-up number of remaining minutes for an active timed boost, or {@code 0}
+     * if unset or already expired.
+     */
+    public static int remainingMinutes(long nowMs, long timedUntilMs) {
+        if (!isTimedBoostActive(nowMs, timedUntilMs)) {
+            return 0;
+        }
+        long diffMs = timedUntilMs - nowMs;
+        long mins = (diffMs / 60_000L) + (diffMs % 60_000L > 0L ? 1L : 0L);
+        if (mins <= 1L) {
+            return 1;
+        }
+        return mins >= Integer.MAX_VALUE ? Integer.MAX_VALUE : (int) mins;
+    }
+
+    /**
+     * Formats a non-negative duration in milliseconds into a compact human-readable string
+     * (e.g. {@code "45s"}, {@code "12m"}, {@code "1h 24m"}).
+     */
+    public static String formatDuration(long elapsedMs) {
+        if (elapsedMs <= 0L) {
+            return "0s";
+        }
+        long totalSeconds = elapsedMs / 1_000L;
+        if (totalSeconds < 60L) {
+            return totalSeconds + "s";
+        }
+        long totalMinutes = totalSeconds / 60L;
+        if (totalMinutes < 60L) {
+            return totalMinutes + "m";
+        }
+        long hours = totalMinutes / 60L;
+        long mins = totalMinutes % 60L;
+        return mins == 0L ? (hours + "h") : (hours + "h " + mins + "m");
+    }
 }

@@ -1,6 +1,8 @@
 import app.morphe.extension.shared.patches.backup.health.BackupFailureParser;
 import app.morphe.extension.shared.patches.developer.FlagSnapshotCodec;
+import app.morphe.extension.shared.patches.library.LibraryDateParser;
 import app.morphe.extension.shared.patches.network.FullSpeedSchedule;
+import app.morphe.extension.shared.patches.storage.StorageRescuePlanner;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -211,13 +213,181 @@ public final class UltimateFeaturesTest {
                 "FullSpeedNetworkService must use a monochrome vector status-bar icon, not launcher adaptive icon");
         check(netService.contains("public void onTimeout(int startId, int fgsType)"),
                 "FullSpeedNetworkService must handle Android 15+ dataSync FGS timeout gracefully");
+        check(netService.contains("ACTION_STOP_NOW") && netService.contains("Stop Boost"),
+                "FullSpeedNetworkService must expose interactive Stop Boost notification action");
+
+        String ledgerScreen = Files.readString(
+                repoDir.resolve("extensions/shared/library/src/main/java/app/morphe/extension/shared/patches/backup/health/QuotaLedgerScreen.java"),
+                StandardCharsets.UTF_8);
+        check(ledgerScreen.contains("setVerticalFadingEdgeEnabled(true)"),
+                "QuotaLedgerScreen must enable vertical fading edge to avoid hard descender clipping");
+
+        String snapManager = Files.readString(
+                repoDir.resolve("extensions/shared/library/src/main/java/app/morphe/extension/shared/patches/developer/FlagSnapshotManager.java"),
+                StandardCharsets.UTF_8);
+        check(snapManager.contains("importSnapshotJson("),
+                "FlagSnapshotManager must support validated JSON import");
+
+        String rescueManager = Files.readString(
+                repoDir.resolve("extensions/shared/library/src/main/java/app/morphe/extension/shared/patches/storage/StorageRescueManager.java"),
+                StandardCharsets.UTF_8);
+        check(rescueManager.contains("PREF_KEY_ENABLED") && rescueManager.contains("getBoolean(PREF_KEY_ENABLED, false)"),
+                "StorageRescueManager must default OFF (stock-first)");
+        check(!rescueManager.contains("OPEN_READWRITE") && !rescueManager.contains(".delete("),
+                "StorageRescueManager v1 must remain strictly read-only / non-destructive");
+
+        String libraryManager = Files.readString(
+                repoDir.resolve("extensions/shared/library/src/main/java/app/morphe/extension/shared/patches/library/LibraryPowerManager.java"),
+                StandardCharsets.UTF_8);
+        check(libraryManager.contains("PREF_KEY_ENABLED") && libraryManager.contains("getBoolean(PREF_KEY_ENABLED, false)"),
+                "LibraryPowerManager must default OFF (stock-first)");
+
+        check(settingsScreen.contains("Storage Rescue Planner"), "MorpheSettingsScreen must expose Storage Rescue Planner");
+        check(settingsScreen.contains("Smart Views & Date Audit"), "MorpheSettingsScreen must expose Library Power");
+        check(settingsScreen.contains("setHorizontalFadingEdgeEnabled(true)"),
+                "MorpheSettingsScreen overview chips row must enable smooth horizontal fading edge");
+    }
+
+    private static void testTimedBoostHelpers() {
+        long now = 1_700_000_000_000L;
+        check(!FullSpeedSchedule.isTimedBoostActive(now, 0L), "timed boost inactive at 0");
+        check(!FullSpeedSchedule.isTimedBoostActive(now, now), "timed boost inactive at exact expiry");
+        check(!FullSpeedSchedule.isTimedBoostActive(now, now - 1000L), "timed boost inactive in past");
+        check(FullSpeedSchedule.isTimedBoostActive(now, now + 60_000L), "timed boost active in future");
+
+        check(FullSpeedSchedule.remainingMinutes(now, 0L) == 0, "remainingMinutes 0 when unset");
+        check(FullSpeedSchedule.remainingMinutes(now, now) == 0, "remainingMinutes 0 at expiry");
+        check(FullSpeedSchedule.remainingMinutes(now, now + 1L) == 1, "remainingMinutes rounds up sub-minute to 1");
+        check(FullSpeedSchedule.remainingMinutes(now, now + 60_000L) == 1, "remainingMinutes exact 1m");
+        check(FullSpeedSchedule.remainingMinutes(now, now + 61_000L) == 2, "remainingMinutes 61s -> 2m");
+        check(FullSpeedSchedule.remainingMinutes(now, now + 3_600_000L) == 60, "remainingMinutes 1h -> 60m");
+
+        check("0s".equals(FullSpeedSchedule.formatDuration(0L)), "formatDuration 0s");
+        check("45s".equals(FullSpeedSchedule.formatDuration(45_000L)), "formatDuration 45s");
+        check("12m".equals(FullSpeedSchedule.formatDuration(12 * 60_000L)), "formatDuration 12m");
+        check("1h".equals(FullSpeedSchedule.formatDuration(60 * 60_000L)), "formatDuration 1h");
+        check("1h 24m".equals(FullSpeedSchedule.formatDuration(84 * 60_000L)), "formatDuration 1h 24m");
+    }
+
+    private static void testStorageRescuePlanner() {
+        check(StorageRescuePlanner.isRawHeicOrMotion("IMG_001.DNG", "image/x-adobe-dng"), "DNG is RAW");
+        check(StorageRescuePlanner.isRawHeicOrMotion("photo.heic", "image/heic"), "HEIC is skipped");
+        check(StorageRescuePlanner.isRawHeicOrMotion("MVIMG_20250101_120000.jpg", "image/jpeg"), "MVIMG is Motion Photo");
+        check(StorageRescuePlanner.isRawHeicOrMotion("PXL_20250101_120000.MP.jpg", "image/jpeg"), ".MP.jpg is Motion Photo");
+        check(!StorageRescuePlanner.isRawHeicOrMotion("PXL_20250101_120000.jpg", "image/jpeg"), "standard JPEG is eligible");
+
+        check(StorageRescuePlanner.isVideo("VID_001.mp4", "video/mp4"), "MP4 is video");
+        check(StorageRescuePlanner.isVideo("clip.MOV", ""), "MOV extension is video");
+        check(!StorageRescuePlanner.isVideo("photo.jpg", "image/jpeg"), "JPEG is not video");
+
+        long now = 1_750_000_000_000L;
+        long day = StorageRescuePlanner.MILLIS_PER_DAY;
+        check(StorageRescuePlanner.isProtectedByRecentFloor(now - 5 * day, now, 30), "5d old protected under 30d floor");
+        check(!StorageRescuePlanner.isProtectedByRecentFloor(now - 40 * day, now, 30), "40d old eligible under 30d floor");
+        check(StorageRescuePlanner.isProtectedByRecentFloor(now - 500 * day, now, StorageRescuePlanner.KEEP_FOREVER), "Forever protects all");
+        check(!StorageRescuePlanner.isProtectedByRecentFloor(now - 1000L, now, 0), "0d protects none");
+
+        long jpgSaved = StorageRescuePlanner.estimateSavedBytes("a.jpg", "image/jpeg", 10_000_000L);
+        check(jpgSaved == 5_800_000L, "JPEG 0.42 ratio estimates 58% saved");
+        long vidSaved = StorageRescuePlanner.estimateSavedBytes("v.mp4", "video/mp4", 100_000_000L);
+        check(vidSaved == 45_000_000L, "Video 0.55 ratio estimates 45% saved");
+        check(StorageRescuePlanner.estimateSavedBytes("raw.dng", "image/x-adobe-dng", 25_000_000L) == 0L, "RAW estimates 0 saved");
+
+        List<StorageRescuePlanner.MediaItem> items = Arrays.asList(
+                new StorageRescuePlanner.MediaItem("PXL_old_verified.jpg", "image/jpeg", 8_000_000L, now - 60 * day, true, "Camera"),
+                new StorageRescuePlanner.MediaItem("PXL_recent_verified.jpg", "image/jpeg", 6_000_000L, now - 5 * day, true, "Camera"),
+                new StorageRescuePlanner.MediaItem("PXL_old_unverified.jpg", "image/jpeg", 5_000_000L, now - 90 * day, false, "Camera"),
+                new StorageRescuePlanner.MediaItem("RAW_shot.dng", "image/x-adobe-dng", 24_000_000L, now - 100 * day, true, "Camera"),
+                new StorageRescuePlanner.MediaItem("VID_4k.mp4", "video/mp4", 120_000_000L, now - 50 * day, true, "Camera"),
+                new StorageRescuePlanner.MediaItem("tiny.jpg", "image/jpeg", 50_000L, now - 50 * day, true, "Camera")
+        );
+
+        StorageRescuePlanner.Policy pol = new StorageRescuePlanner.Policy(30, true, false);
+        StorageRescuePlanner.Plan plan = StorageRescuePlanner.buildDryRunPlan(items, pol, now);
+        check(plan.totalScannedCount == 6, "totalScannedCount == 6");
+        check(plan.skippedRawHeicMotionCount == 1, "RAW skipped == 1");
+        check(plan.skippedVideoCount == 0, "videos not skipped");
+        check(plan.skippedSmallOrOtherCount == 1, "tiny JPEG skipped == 1");
+        check(plan.reencodeCandidateCount == 4, "4 reencode candidates (3 JPEGs + 1 video)");
+        check(plan.verifiedFreeableCount == 4, "4 old cloud-verified items freeable");
+        check(plan.protectedRecentCount == 1, "1 recent verified item protected");
+        check(plan.unverifiedKeptLocalCount == 1, "1 unverified item kept local");
+        check(plan.estimatedQuotaSavedBytes > 50_000_000L, "estimated savings > 50 MB");
+        check(!plan.largestCandidates.isEmpty() && "VID_4k.mp4".equals(plan.largestCandidates.get(0).filename),
+                "largest candidate sorted first");
+
+        StorageRescuePlanner.Plan noVid = StorageRescuePlanner.buildDryRunPlan(items, new StorageRescuePlanner.Policy(30, true, true), now);
+        check(noVid.skippedVideoCount == 1 && noVid.reencodeCandidateCount == 3, "skipVideos excludes video candidate");
+
+        String report = StorageRescuePlanner.formatPlanReport(plan, pol);
+        check(report.contains("Dry-Run Estimate (zero files modified)"), "report must declare dry-run zero-modification");
+        check(report.toLowerCase().contains("estimated"), "report must label savings as estimated");
+        check(!report.toLowerCase().contains("reclaimed"), "report must NEVER claim bytes were reclaimed in dry-run");
+    }
+
+    private static void testLibraryDateParser() {
+        LibraryDateParser.ParsedDate pxl = LibraryDateParser.parseFromFilename("PXL_20250412_183045123.jpg");
+        check(pxl != null && "2025-04-12 18:30:45 UTC".equals(pxl.formattedUtc)
+                && LibraryDateParser.SOURCE_FILENAME.equals(pxl.source), "parse PXL_ filename");
+
+        LibraryDateParser.ParsedDate img = LibraryDateParser.parseFromFilename("IMG_20240819_142210.jpg");
+        check(img != null && "2024-08-19 14:22:10 UTC".equals(img.formattedUtc), "parse IMG_ filename");
+
+        LibraryDateParser.ParsedDate wa = LibraryDateParser.parseFromFilename("IMG-20231105-WA0012.jpg");
+        check(wa != null && "2023-11-05 12:00:00 UTC".equals(wa.formattedUtc), "parse WhatsApp WA filename");
+
+        LibraryDateParser.ParsedDate shot = LibraryDateParser.parseFromFilename("Screenshot_20260115-091233.png");
+        check(shot != null && "2026-01-15 09:12:33 UTC".equals(shot.formattedUtc), "parse Screenshot_ filename");
+
+        LibraryDateParser.ParsedDate spaced = LibraryDateParser.parseFromFilename("2024-03-21 11.45.00.jpg");
+        check(spaced != null && "2024-03-21 11:45:00 UTC".equals(spaced.formattedUtc), "parse YYYY-MM-DD HH.MM.SS");
+
+        check(LibraryDateParser.parseFromFilename("IMG_20230229_120000.jpg") == null, "reject non-leap Feb 29");
+        check(LibraryDateParser.parseFromFilename("IMG_20240229_120000.jpg") != null, "accept leap-year Feb 29");
+        check(LibraryDateParser.parseFromFilename("random_vacation.jpg") == null, "null when no date pattern");
+
+        String sidecar = "{\"title\":\"a.jpg\",\"creationTime\":{\"timestamp\":\"1700000000\"},\"photoTakenTime\":{\"timestamp\":\"1609459200\",\"formatted\":\"Jan 1, 2021\"}}";
+        LibraryDateParser.ParsedDate sc = LibraryDateParser.parseFromTakeoutSidecarJson(sidecar);
+        check(sc != null && sc.epochMs == 1_609_459_200_000L
+                && "2021-01-01 00:00:00 UTC".equals(sc.formattedUtc)
+                && LibraryDateParser.SOURCE_TAKEOUT_SIDECAR.equals(sc.source), "parse Takeout photoTakenTime");
+
+        check(!LibraryDateParser.hasDateDrift(pxl.epochMs + 3600_000L, pxl.epochMs), "1h difference is not >24h drift");
+        check(LibraryDateParser.hasDateDrift(pxl.epochMs + 90_000_000L, pxl.epochMs), ">24h difference is date drift");
+        check(LibraryDateParser.hasDateDrift(0L, pxl.epochMs), "missing dateTaken is drift");
+
+        check(LibraryDateParser.isScreenshot("Screenshot_20260115-091233.png", "Screenshots"), "detect screenshot");
+        check(LibraryDateParser.isMessagingMedia("IMG-20231105-WA0012.jpg", "WhatsApp Images"), "detect messaging media");
+        check(LibraryDateParser.isLargeVideo("video/mp4", 60L * 1024 * 1024, LibraryDateParser.DEFAULT_LARGE_VIDEO_BYTES), "detect large video");
+        check(!LibraryDateParser.isLargeVideo("video/mp4", 10L * 1024 * 1024, LibraryDateParser.DEFAULT_LARGE_VIDEO_BYTES), "small video not large");
+
+        List<LibraryDateParser.MediaRecord> recs = Arrays.asList(
+                new LibraryDateParser.MediaRecord("Screenshot_20260115-091233.png", "Screenshots", "image/png", 1_200_000L, shot.epochMs, true, shot),
+                new LibraryDateParser.MediaRecord("IMG-20231105-WA0012.jpg", "WhatsApp Images", "image/jpeg", 450_000L, shot.epochMs, false, wa),
+                new LibraryDateParser.MediaRecord("VID_20250412_183045.mp4", "Camera", "video/mp4", 80_000_000L, pxl.epochMs, false, pxl)
+        );
+        LibraryDateParser.LibrarySummary sum = LibraryDateParser.summarize(recs);
+        check(sum.totalItems == 3, "summary totalItems == 3");
+        check(sum.screenshotCount == 1, "summary screenshotCount == 1");
+        check(sum.messagingCount == 1, "summary messagingCount == 1");
+        check(sum.largeVideoCount == 1, "summary largeVideoCount == 1");
+        check(sum.localOnlyCount == 2, "summary localOnlyCount == 2");
+        check(sum.driftedDateCount == 1 && sum.driftedSamples.size() == 1, "summary driftedDateCount == 1");
+
+        String manifest = LibraryDateParser.exportManifestJson(recs, 1_760_000_000_000L);
+        check(manifest.contains("\"manifest_version\": 1") && manifest.contains("\"generator\": \"GPhotos Ultimate\"")
+                && manifest.contains("\"item_count\": 3") && manifest.contains("IMG-20231105-WA0012.jpg"),
+                "manifest v1 JSON structure valid");
     }
 
     public static void main(String[] args) throws Exception {
         Path repoDir = Paths.get("").toAbsolutePath();
         testFullSpeedSchedule();
+        testTimedBoostHelpers();
         testBackupFailureParser();
         testFlagSnapshotCodec();
+        testStorageRescuePlanner();
+        testLibraryDateParser();
         testRepositoryInvariants(repoDir);
         System.out.println("Passed " + checks + " GPhotos Ultimate checks.");
     }

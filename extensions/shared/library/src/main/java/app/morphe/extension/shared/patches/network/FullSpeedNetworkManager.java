@@ -46,9 +46,13 @@ public final class FullSpeedNetworkManager {
     public static final String PREF_KEY_WIFI_ONLY = "morphe_full_speed_wifi_only";
     public static final String PREF_KEY_CHARGING_ONLY = "morphe_full_speed_charging_only";
     public static final String PREF_KEY_KEEP_AWAKE = "morphe_full_speed_keep_awake";
+    public static final String PREF_KEY_TIMED_UNTIL_MS = "morphe_full_speed_timed_until_ms";
 
     private static final int ALARM_REQUEST_CODE = 49103;
+    private static final int TIMED_ALARM_REQUEST_CODE = 49104;
     public static final String ACTION_SCHEDULE_TICK = "app.morphe.extension.FULL_SPEED_SCHEDULE_TICK";
+    public static final String ACTION_TIMED_EXPIRE = "app.morphe.extension.FULL_SPEED_TIMED_EXPIRE";
+    public static final String ACTION_STOP_NOW = "app.morphe.extension.FULL_SPEED_STOP_NOW";
     private static final long COLD_START_DEFER_MS = 2_500L;
 
     private static final AtomicBoolean sInitScheduled = new AtomicBoolean(false);
@@ -58,12 +62,16 @@ public final class FullSpeedNetworkManager {
     private static volatile long sSessionRxBytes = 0L;
     private static volatile long sCurrentTxBps = 0L;
     private static volatile long sCurrentRxBps = 0L;
+    private static volatile long sPeakTxBps = 0L;
+    private static volatile long sPeakRxBps = 0L;
+    private static volatile long sSessionStartMs = 0L;
 
     private FullSpeedNetworkManager() {
     }
 
     private static SharedPreferences prefs(Context context) {
-        return context.getApplicationContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        Context appCtx = context.getApplicationContext();
+        return (appCtx != null ? appCtx : context).getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
     }
 
     public static boolean isEnabled(Context context) {
@@ -73,7 +81,17 @@ public final class FullSpeedNetworkManager {
 
     public static void setEnabled(Context context, boolean enabled) {
         if (context == null) return;
-        prefs(context).edit().putBoolean(PREF_KEY_ENABLED, enabled).apply();
+        SharedPreferences.Editor editor = prefs(context).edit().putBoolean(PREF_KEY_ENABLED, enabled);
+        if (!enabled) {
+            editor.putLong(PREF_KEY_TIMED_UNTIL_MS, 0L);
+        } else {
+            long existingTimed = getTimedBoostUntilMs(context);
+            if (existingTimed > 0L
+                    && !FullSpeedSchedule.isTimedBoostActive(System.currentTimeMillis(), existingTimed)) {
+                editor.putLong(PREF_KEY_TIMED_UNTIL_MS, 0L);
+            }
+        }
+        editor.apply();
         syncState(context);
     }
 
@@ -84,8 +102,42 @@ public final class FullSpeedNetworkManager {
 
     public static void setScheduleEnabled(Context context, boolean enabled) {
         if (context == null) return;
-        prefs(context).edit().putBoolean(PREF_KEY_SCHEDULE_ENABLED, enabled).apply();
+        SharedPreferences.Editor editor = prefs(context).edit().putBoolean(PREF_KEY_SCHEDULE_ENABLED, enabled);
+        if (enabled) {
+            editor.putLong(PREF_KEY_TIMED_UNTIL_MS, 0L);
+        }
+        editor.apply();
         syncState(context);
+    }
+
+    public static long getTimedBoostUntilMs(Context context) {
+        if (context == null) return 0L;
+        return prefs(context).getLong(PREF_KEY_TIMED_UNTIL_MS, 0L);
+    }
+
+    public static void clearTimedBoost(Context context) {
+        if (context == null) return;
+        Context appCtx = context.getApplicationContext() != null ? context.getApplicationContext() : context;
+        prefs(appCtx).edit().putLong(PREF_KEY_TIMED_UNTIL_MS, 0L).apply();
+        cancelTimedBoostAlarm(appCtx);
+    }
+
+    /**
+     * Starts an immediate timed Full-Speed boost session for {@code durationMinutes}, disabling
+     * any schedule window restriction and arming an {@link AlarmManager} auto-shutoff wake-up.
+     */
+    public static void startTimedBoost(Context context, int durationMinutes) {
+        if (context == null || durationMinutes <= 0) return;
+        Context appCtx = context.getApplicationContext() != null ? context.getApplicationContext() : context;
+        long now = System.currentTimeMillis();
+        long timedUntilMs = now + (durationMinutes * 60_000L);
+        prefs(appCtx).edit()
+                .putBoolean(PREF_KEY_ENABLED, true)
+                .putBoolean(PREF_KEY_SCHEDULE_ENABLED, false)
+                .putLong(PREF_KEY_TIMED_UNTIL_MS, timedUntilMs)
+                .apply();
+        scheduleTimedBoostExpiryAlarm(appCtx, timedUntilMs);
+        syncState(appCtx);
     }
 
     public static int getStartMinutes(Context context) {
@@ -154,15 +206,22 @@ public final class FullSpeedNetworkManager {
                                    boolean chargingOnly,
                                    boolean keepAwake) {
         if (context == null) return;
-        prefs(context).edit()
+        long existingTimed = getTimedBoostUntilMs(context);
+        boolean keepTimed = enabled
+                && !scheduleEnabled
+                && FullSpeedSchedule.isTimedBoostActive(System.currentTimeMillis(), existingTimed);
+        SharedPreferences.Editor editor = prefs(context).edit()
                 .putInt(PREF_KEY_START_MINUTES, FullSpeedSchedule.normalizeMinutes(startMinutes))
                 .putInt(PREF_KEY_END_MINUTES, FullSpeedSchedule.normalizeMinutes(endMinutes))
                 .putBoolean(PREF_KEY_SCHEDULE_ENABLED, scheduleEnabled)
                 .putBoolean(PREF_KEY_WIFI_ONLY, wifiOnly)
                 .putBoolean(PREF_KEY_CHARGING_ONLY, chargingOnly)
                 .putBoolean(PREF_KEY_KEEP_AWAKE, keepAwake)
-                .putBoolean(PREF_KEY_ENABLED, enabled)
-                .apply();
+                .putBoolean(PREF_KEY_ENABLED, enabled);
+        if (!keepTimed) {
+            editor.putLong(PREF_KEY_TIMED_UNTIL_MS, 0L);
+        }
+        editor.apply();
         syncState(context);
     }
 
@@ -241,6 +300,11 @@ public final class FullSpeedNetworkManager {
 
     public static boolean shouldBoostNow(Context context) {
         if (context == null) return false;
+        long timedUntilMs = getTimedBoostUntilMs(context);
+        if (timedUntilMs > 0L
+                && !FullSpeedSchedule.isTimedBoostActive(System.currentTimeMillis(), timedUntilMs)) {
+            return false;
+        }
         return FullSpeedSchedule.shouldBoostNow(
                 isEnabled(context),
                 isScheduleEnabled(context),
@@ -265,6 +329,20 @@ public final class FullSpeedNetworkManager {
         if (context == null) return;
         try {
             if (!isEnabled(context)) {
+                return;
+            }
+            long timedUntilMs = getTimedBoostUntilMs(context);
+            if (timedUntilMs > 0L
+                    && !FullSpeedSchedule.isTimedBoostActive(System.currentTimeMillis(), timedUntilMs)) {
+                Context appCtx = context.getApplicationContext() != null
+                        ? context.getApplicationContext()
+                        : context;
+                prefs(appCtx).edit()
+                        .putLong(PREF_KEY_TIMED_UNTIL_MS, 0L)
+                        .putBoolean(PREF_KEY_ENABLED, false)
+                        .apply();
+                cancelTimedBoostAlarm(appCtx);
+                cancelScheduleAlarm(appCtx);
                 return;
             }
             if (!sInitScheduled.compareAndSet(false, true)) {
@@ -293,17 +371,36 @@ public final class FullSpeedNetworkManager {
         if (context == null) return;
         Context appCtx = context.getApplicationContext() != null ? context.getApplicationContext() : context;
         try {
+            long timedUntilMs = getTimedBoostUntilMs(appCtx);
+            if (timedUntilMs > 0L && System.currentTimeMillis() >= timedUntilMs) {
+                prefs(appCtx).edit()
+                        .putLong(PREF_KEY_TIMED_UNTIL_MS, 0L)
+                        .putBoolean(PREF_KEY_ENABLED, false)
+                        .apply();
+                cancelScheduleAlarm(appCtx);
+                cancelTimedBoostAlarm(appCtx);
+                stopService(appCtx);
+                Logger.printInfo(() -> "FullSpeedNetworkManager: timed boost expired, auto-disabled");
+                return;
+            }
+
             boolean enabled = isEnabled(appCtx);
             if (!enabled) {
                 cancelScheduleAlarm(appCtx);
+                cancelTimedBoostAlarm(appCtx);
                 stopService(appCtx);
                 return;
             }
 
-            if (isScheduleEnabled(appCtx)) {
+            if (timedUntilMs > 0L) {
+                cancelScheduleAlarm(appCtx);
+                scheduleTimedBoostExpiryAlarm(appCtx, timedUntilMs);
+            } else if (isScheduleEnabled(appCtx)) {
+                cancelTimedBoostAlarm(appCtx);
                 scheduleNextTransitionAlarm(appCtx);
             } else {
                 cancelScheduleAlarm(appCtx);
+                cancelTimedBoostAlarm(appCtx);
             }
 
             if (shouldBoostNow(appCtx)) {
@@ -399,15 +496,60 @@ public final class FullSpeedNetworkManager {
         return PendingIntent.getBroadcast(appCtx, ALARM_REQUEST_CODE, intent, flags);
     }
 
+    private static void scheduleTimedBoostExpiryAlarm(Context appCtx, long triggerAtMs) {
+        try {
+            if (triggerAtMs <= System.currentTimeMillis()) {
+                cancelTimedBoostAlarm(appCtx);
+                return;
+            }
+            AlarmManager am = (AlarmManager) appCtx.getSystemService(Context.ALARM_SERVICE);
+            if (am == null) return;
+            PendingIntent pi = buildTimedAlarmPendingIntent(appCtx);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMs, pi);
+            } else {
+                am.set(AlarmManager.RTC_WAKEUP, triggerAtMs, pi);
+            }
+            Logger.printDebug(() -> "FullSpeedNetworkManager: timed boost expiry alarm armed ("
+                    + FullSpeedSchedule.remainingMinutes(System.currentTimeMillis(), triggerAtMs) + "m)");
+        } catch (Throwable t) {
+            Logger.printDebug(() -> "Could not schedule timed boost expiry alarm: " + t.getMessage());
+        }
+    }
+
+    private static void cancelTimedBoostAlarm(Context appCtx) {
+        try {
+            AlarmManager am = (AlarmManager) appCtx.getSystemService(Context.ALARM_SERVICE);
+            if (am != null) {
+                am.cancel(buildTimedAlarmPendingIntent(appCtx));
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    private static PendingIntent buildTimedAlarmPendingIntent(Context appCtx) {
+        Intent intent = new Intent(appCtx, FullSpeedScheduleReceiver.class);
+        intent.setAction(ACTION_TIMED_EXPIRE);
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            flags |= PendingIntent.FLAG_IMMUTABLE;
+        }
+        return PendingIntent.getBroadcast(appCtx, TIMED_ALARM_REQUEST_CODE, intent, flags);
+    }
+
     static void updateRuntimeMetrics(boolean running, boolean thermalPaused,
                                      long sessionTx, long sessionRx,
-                                     long txBps, long rxBps) {
+                                     long txBps, long rxBps,
+                                     long peakTxBps, long peakRxBps,
+                                     long sessionStartMs) {
         sServiceRunning = running;
         sThermalPaused = thermalPaused;
         sSessionTxBytes = Math.max(0L, sessionTx);
         sSessionRxBytes = Math.max(0L, sessionRx);
         sCurrentTxBps = Math.max(0L, txBps);
         sCurrentRxBps = Math.max(0L, rxBps);
+        sPeakTxBps = Math.max(0L, peakTxBps);
+        sPeakRxBps = Math.max(0L, peakRxBps);
+        sSessionStartMs = Math.max(0L, sessionStartMs);
     }
 
     public static boolean isServiceRunning() {
@@ -434,9 +576,32 @@ public final class FullSpeedNetworkManager {
         return sCurrentRxBps;
     }
 
+    public static long getPeakTxBps() {
+        return sPeakTxBps;
+    }
+
+    public static long getPeakRxBps() {
+        return sPeakRxBps;
+    }
+
+    public static long getSessionStartMs() {
+        return sSessionStartMs;
+    }
+
     public static String getChipLabel(Context context) {
         if (!isEnabled(context)) {
             return "Speed: Stock";
+        }
+        long timedUntilMs = getTimedBoostUntilMs(context);
+        int remMins = FullSpeedSchedule.remainingMinutes(System.currentTimeMillis(), timedUntilMs);
+        if (timedUntilMs > 0L && remMins == 0) {
+            return "Speed: Stock";
+        }
+        if (remMins > 0) {
+            if (sServiceRunning && sThermalPaused) {
+                return "Speed: Thermal Pause";
+            }
+            return "Speed: Boost " + FullSpeedSchedule.formatDuration(remMins * 60_000L);
         }
         if (sServiceRunning) {
             return sThermalPaused ? "Speed: Thermal Pause" : "Speed: Full Active";
@@ -451,8 +616,17 @@ public final class FullSpeedNetworkManager {
         if (!isEnabled(context)) {
             return "Off — stock Android background throttling";
         }
+        long timedUntilMs = getTimedBoostUntilMs(context);
+        int remMins = FullSpeedSchedule.remainingMinutes(System.currentTimeMillis(), timedUntilMs);
+        if (timedUntilMs > 0L && remMins == 0) {
+            return "Off — timed boost completed";
+        }
         StringBuilder sb = new StringBuilder();
-        if (isScheduleEnabled(context)) {
+        if (remMins > 0) {
+            sb.append("Timed boost • ")
+                    .append(FullSpeedSchedule.formatDuration(remMins * 60_000L))
+                    .append(" left");
+        } else if (isScheduleEnabled(context)) {
             sb.append("Window ").append(FullSpeedSchedule.formatWindow(getStartMinutes(context), getEndMinutes(context)));
         } else {
             sb.append("Always active");
@@ -475,10 +649,19 @@ public final class FullSpeedNetworkManager {
         if (!isEnabled(context)) {
             return "Disabled (stock Google Photos behavior)";
         }
+        long timedUntilMs = getTimedBoostUntilMs(context);
+        int remMins = FullSpeedSchedule.remainingMinutes(System.currentTimeMillis(), timedUntilMs);
+        if (timedUntilMs > 0L && remMins == 0) {
+            return "Timed boost finished (auto-disabled)";
+        }
         if (sThermalPaused) {
             return "Temporarily paused for thermal protection";
         }
         if (sServiceRunning) {
+            if (remMins > 0) {
+                return "Timed boost active (" + FullSpeedSchedule.formatDuration(remMins * 60_000L)
+                        + " left) — foreground priority + high-perf locks held";
+            }
             return "Active — foreground priority + high-perf network locks held";
         }
         if (isWifiOnly(context) && !isOnWifi(context)) {

@@ -2,7 +2,6 @@ package app.morphe.extension.shared.patches.network;
 
 import android.app.Activity;
 import android.app.TimePickerDialog;
-import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
@@ -38,15 +37,18 @@ public final class FullSpeedNetworkScreen {
         final boolean[] wifiOnly = { FullSpeedNetworkManager.isWifiOnly(activity) };
         final boolean[] chargingOnly = { FullSpeedNetworkManager.isChargingOnly(activity) };
         final boolean[] keepAwake = { FullSpeedNetworkManager.isKeepAwakeEnabled(activity) };
+        final boolean[] clearTimedOnApply = { false };
 
         ScrollView scroll = new ScrollView(activity);
         scroll.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, (int) (460 * density)));
+        scroll.setVerticalFadingEdgeEnabled(true);
+        scroll.setFadingEdgeLength((int) (18 * density));
 
         LinearLayout layout = new LinearLayout(activity);
         layout.setOrientation(LinearLayout.VERTICAL);
         int padH = (int) (18 * density);
-        layout.setPadding(padH, (int) (4 * density), padH, (int) (12 * density));
+        layout.setPadding(padH, (int) (4 * density), padH, (int) (16 * density));
         scroll.addView(layout);
 
         // Live telemetry & status card
@@ -114,9 +116,11 @@ public final class FullSpeedNetworkScreen {
         timeRow.addView(btnEnd);
         layout.addView(timeRow);
 
-        // Quick preset chips
+        // Quick boost & schedule preset chips
         HorizontalScrollView presetScroll = new HorizontalScrollView(activity);
         presetScroll.setHorizontalScrollBarEnabled(false);
+        presetScroll.setHorizontalFadingEdgeEnabled(true);
+        presetScroll.setFadingEdgeLength((int) (24 * density));
         LinearLayout presetRow = new LinearLayout(activity);
         presetRow.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams psLp = new LinearLayout.LayoutParams(
@@ -131,28 +135,113 @@ public final class FullSpeedNetworkScreen {
             btnEnd.setText("End: " + FullSpeedSchedule.formatTime(endMinutes[0]));
             float alpha = scheduleEnabled[0] ? 1.0f : 0.45f;
             timeRow.setAlpha(alpha);
-            presetScroll.setAlpha(alpha);
             btnStart.setEnabled(scheduleEnabled[0]);
             btnEnd.setEnabled(scheduleEnabled[0]);
 
+            long now = System.currentTimeMillis();
+            long timedUntilMs = FullSpeedNetworkManager.getTimedBoostUntilMs(activity);
+            int remMins = FullSpeedSchedule.remainingMinutes(now, timedUntilMs);
+            boolean timedActive = enabled[0] && !scheduleEnabled[0] && !clearTimedOnApply[0] && remMins > 0;
             boolean liveActive = FullSpeedNetworkManager.isServiceRunning();
-            tvStatusTitle.setText(liveActive
-                    ? (FullSpeedNetworkManager.isThermalPaused() ? "Status: Thermal Pause" : "Status: Full-Speed Active")
-                    : (enabled[0] ? "Status: Enabled (" + (scheduleEnabled[0] ? FullSpeedSchedule.formatWindow(startMinutes[0], endMinutes[0]) : "Always") + ")" : "Status: Off (Stock throttling)"));
+
+            if (liveActive) {
+                if (FullSpeedNetworkManager.isThermalPaused()) {
+                    tvStatusTitle.setText("Status: Thermal Pause");
+                } else if (timedActive) {
+                    tvStatusTitle.setText("Status: Timed Boost ("
+                            + FullSpeedSchedule.formatDuration(remMins * 60_000L) + " left)");
+                } else {
+                    tvStatusTitle.setText("Status: Full-Speed Active");
+                }
+            } else if (enabled[0]) {
+                String mode = timedActive
+                        ? "Boost " + FullSpeedSchedule.formatDuration(remMins * 60_000L) + " left"
+                        : (scheduleEnabled[0]
+                                ? FullSpeedSchedule.formatWindow(startMinutes[0], endMinutes[0])
+                                : "Always");
+                tvStatusTitle.setText("Status: Enabled (" + mode + ")");
+            } else {
+                tvStatusTitle.setText("Status: Off (Stock throttling)");
+            }
 
             String dozeText = FullSpeedNetworkManager.isIgnoringBatteryOptimizations(activity)
                     ? "Battery: Unrestricted"
                     : "Battery: Optimized (tap below to exempt)";
             String trafficText = "Session: ↑ " + FullSpeedSchedule.formatBytes(FullSpeedNetworkManager.getSessionTxBytes())
                     + " / ↓ " + FullSpeedSchedule.formatBytes(FullSpeedNetworkManager.getSessionRxBytes());
-            tvStatusSub.setText(FullSpeedNetworkManager.getStandbyReason(activity) + "\n" + trafficText + " • " + dozeText);
+            String peakText = "Peak: ↑ " + FullSpeedSchedule.formatBytesPerSec(FullSpeedNetworkManager.getPeakTxBps())
+                    + " / ↓ " + FullSpeedSchedule.formatBytesPerSec(FullSpeedNetworkManager.getPeakRxBps());
+
+            StringBuilder timingSb = new StringBuilder();
+            long sessionStartMs = FullSpeedNetworkManager.getSessionStartMs();
+            if (liveActive && sessionStartMs > 0L) {
+                timingSb.append("Active: ")
+                        .append(FullSpeedSchedule.formatDuration(Math.max(0L, now - sessionStartMs)));
+            }
+            if (timedActive) {
+                if (timingSb.length() > 0) timingSb.append(" • ");
+                timingSb.append("Remaining: ")
+                        .append(FullSpeedSchedule.formatDuration(remMins * 60_000L));
+            }
+
+            StringBuilder subSb = new StringBuilder();
+            subSb.append(FullSpeedNetworkManager.getStandbyReason(activity));
+            if (timingSb.length() > 0) {
+                subSb.append('\n').append(timingSb);
+            }
+            subSb.append('\n').append(trafficText);
+            subSb.append('\n').append(peakText).append(" • ").append(dozeText);
+            tvStatusSub.setText(subSb.toString());
         };
 
+        addQuickBoostChip(activity, presetRow, density, theme, "Boost 1h", () -> {
+            enabled[0] = true;
+            scheduleEnabled[0] = false;
+            swMaster.setChecked(true);
+            swSchedule.setChecked(false);
+            clearTimedOnApply[0] = false;
+            FullSpeedNetworkManager.startTimedBoost(activity, 60);
+            refreshUi.run();
+            Toast.makeText(activity, "Timed boost started: 1h", Toast.LENGTH_SHORT).show();
+            if (onUpdated != null) {
+                onUpdated.run();
+            }
+            new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                if (!activity.isFinishing()) {
+                    refreshUi.run();
+                }
+                if (onUpdated != null) {
+                    onUpdated.run();
+                }
+            }, 650L);
+        });
+        addQuickBoostChip(activity, presetRow, density, theme, "Boost 3h", () -> {
+            enabled[0] = true;
+            scheduleEnabled[0] = false;
+            swMaster.setChecked(true);
+            swSchedule.setChecked(false);
+            clearTimedOnApply[0] = false;
+            FullSpeedNetworkManager.startTimedBoost(activity, 180);
+            refreshUi.run();
+            Toast.makeText(activity, "Timed boost started: 3h", Toast.LENGTH_SHORT).show();
+            if (onUpdated != null) {
+                onUpdated.run();
+            }
+            new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                if (!activity.isFinishing()) {
+                    refreshUi.run();
+                }
+                if (onUpdated != null) {
+                    onUpdated.run();
+                }
+            }, 650L);
+        });
         addPresetChip(activity, presetRow, density, theme, "Overnight 23:00–07:00", () -> {
             scheduleEnabled[0] = true;
             swSchedule.setChecked(true);
             startMinutes[0] = 23 * 60;
             endMinutes[0] = 7 * 60;
+            clearTimedOnApply[0] = true;
             refreshUi.run();
         });
         addPresetChip(activity, presetRow, density, theme, "Evening 20:00–02:00", () -> {
@@ -160,6 +249,7 @@ public final class FullSpeedNetworkScreen {
             swSchedule.setChecked(true);
             startMinutes[0] = 20 * 60;
             endMinutes[0] = 2 * 60;
+            clearTimedOnApply[0] = true;
             refreshUi.run();
         });
         addPresetChip(activity, presetRow, density, theme, "Workday 09:00–17:00", () -> {
@@ -167,11 +257,13 @@ public final class FullSpeedNetworkScreen {
             swSchedule.setChecked(true);
             startMinutes[0] = 9 * 60;
             endMinutes[0] = 17 * 60;
+            clearTimedOnApply[0] = true;
             refreshUi.run();
         });
         addPresetChip(activity, presetRow, density, theme, "All Day (Always)", () -> {
             scheduleEnabled[0] = false;
             swSchedule.setChecked(false);
+            clearTimedOnApply[0] = true;
             refreshUi.run();
         });
 
@@ -228,6 +320,9 @@ public final class FullSpeedNetworkScreen {
                 scroll,
                 "Apply",
                 () -> {
+                    if (!enabled[0] || scheduleEnabled[0] || clearTimedOnApply[0]) {
+                        FullSpeedNetworkManager.clearTimedBoost(activity);
+                    }
                     FullSpeedNetworkManager.applyConfig(
                             activity,
                             enabled[0],
@@ -308,6 +403,32 @@ public final class FullSpeedNetworkScreen {
         btn.setClickable(true);
         btn.setFocusable(true);
         return btn;
+    }
+
+    private static void addQuickBoostChip(Activity activity, LinearLayout row, float density, Theme theme,
+                                          String label, Runnable onClick) {
+        TextView chip = new TextView(activity);
+        chip.setText(label);
+        chip.setTextSize(11.5f);
+        chip.setSingleLine(true);
+        chip.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        chip.setTextColor(theme.onPrimaryContainer);
+        int pH = (int) (10 * density);
+        int pV = (int) (6 * density);
+        chip.setPadding(pH, pV, pH, pV);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setCornerRadius(10 * density);
+        bg.setColor(theme.primaryContainer);
+        bg.setStroke((int) (1 * density), theme.primary);
+        chip.setBackground(bg);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(0, 0, (int) (6 * density), 0);
+        chip.setLayoutParams(lp);
+        chip.setClickable(true);
+        chip.setFocusable(true);
+        chip.setOnClickListener(v -> onClick.run());
+        row.addView(chip);
     }
 
     private static void addPresetChip(Activity activity, LinearLayout row, float density, Theme theme,

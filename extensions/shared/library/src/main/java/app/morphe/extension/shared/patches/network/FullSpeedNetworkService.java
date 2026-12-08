@@ -10,6 +10,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.ServiceInfo;
+import android.graphics.drawable.Icon;
 import android.net.ConnectivityManager;
 import android.net.TrafficStats;
 import android.net.wifi.WifiManager;
@@ -39,6 +40,7 @@ public final class FullSpeedNetworkService extends Service {
 
     public static final String CHANNEL_ID = "morphe_full_speed_network";
     public static final int NOTIFICATION_ID = 49102;
+    private static final int STOP_ACTION_REQUEST_CODE = 49105;
     private static final long TICK_INTERVAL_MS = 15_000L;
     private static final long WAKELOCK_SLICE_MS = 10 * 60_000L;
 
@@ -56,13 +58,22 @@ public final class FullSpeedNetworkService extends Service {
     private long lastTxBytes = -1L;
     private long lastRxBytes = -1L;
     private long lastSampleMs = 0L;
+    private long sessionStartMs = 0L;
+    private long sessionTxBytes = 0L;
+    private long sessionRxBytes = 0L;
+    private long peakTxBps = 0L;
+    private long peakRxBps = 0L;
 
     private final Runnable monitorTick = new Runnable() {
         @Override
         public void run() {
             if (!FullSpeedNetworkManager.shouldBoostNow(FullSpeedNetworkService.this)) {
                 Logger.printInfo(() -> "FullSpeedNetworkService: window ended or guard unmet, entering standby");
-                if (FullSpeedNetworkManager.isEnabled(FullSpeedNetworkService.this)
+                long timedUntilMs = FullSpeedNetworkManager.getTimedBoostUntilMs(FullSpeedNetworkService.this);
+                if (timedUntilMs > 0L
+                        && !FullSpeedSchedule.isTimedBoostActive(System.currentTimeMillis(), timedUntilMs)) {
+                    FullSpeedNetworkManager.syncState(getApplicationContext());
+                } else if (FullSpeedNetworkManager.isEnabled(FullSpeedNetworkService.this)
                         && FullSpeedNetworkManager.isScheduleEnabled(FullSpeedNetworkService.this)) {
                     FullSpeedNetworkManager.scheduleNextTransitionAlarm(getApplicationContext());
                 }
@@ -80,14 +91,20 @@ public final class FullSpeedNetworkService extends Service {
         super.onCreate();
         // Immediately satisfy Android's startForegroundService() contract before any I/O or IPC.
         ensureChannel();
-        startAsForeground(buildNotification("Starting full-speed transfer priority..."));
+        startAsForeground(buildNotification("Starting full-speed transfer priority...", null));
         sActiveInstance = this;
         int uid = Process.myUid();
         baselineTxBytes = Math.max(0L, TrafficStats.getUidTxBytes(uid));
         baselineRxBytes = Math.max(0L, TrafficStats.getUidRxBytes(uid));
         lastTxBytes = baselineTxBytes;
         lastRxBytes = baselineRxBytes;
-        lastSampleMs = System.currentTimeMillis();
+        long now = System.currentTimeMillis();
+        lastSampleMs = now;
+        sessionStartMs = now;
+        sessionTxBytes = 0L;
+        sessionRxBytes = 0L;
+        peakTxBps = 0L;
+        peakRxBps = 0L;
         registerGuardsReceiver();
     }
 
@@ -107,8 +124,16 @@ public final class FullSpeedNetworkService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
+        if (intent != null && FullSpeedNetworkManager.ACTION_STOP_NOW.equals(intent.getAction())) {
+            Logger.printInfo(() -> "FullSpeedNetworkService: Stop Boost action triggered");
+            FullSpeedNetworkManager.setEnabled(this, false);
+            FullSpeedNetworkManager.clearTimedBoost(this);
+            stopSelf();
+            return START_NOT_STICKY;
+        }
+
         ensureChannel();
-        Notification notif = buildNotification("Initializing full-speed transfer priority...");
+        Notification notif = buildNotification("Initializing full-speed transfer priority...", null);
         startAsForeground(notif);
 
         if (!FullSpeedNetworkManager.shouldBoostNow(this)) {
@@ -116,9 +141,18 @@ public final class FullSpeedNetworkService extends Service {
             return START_NOT_STICKY;
         }
 
+        if (sessionStartMs <= 0L) {
+            sessionStartMs = System.currentTimeMillis();
+        }
         thermalPaused = false;
         acquireLocks();
-        FullSpeedNetworkManager.updateRuntimeMetrics(true, false, 0L, 0L, 0L, 0L);
+        FullSpeedNetworkManager.updateRuntimeMetrics(
+                true, false,
+                sessionTxBytes, sessionRxBytes,
+                FullSpeedNetworkManager.getCurrentTxBps(),
+                FullSpeedNetworkManager.getCurrentRxBps(),
+                peakTxBps, peakRxBps,
+                sessionStartMs);
         updateNotification();
 
         handler.removeCallbacks(monitorTick);
@@ -153,9 +187,11 @@ public final class FullSpeedNetworkService extends Service {
         unregisterGuardsReceiver();
         releaseLocks();
         FullSpeedNetworkManager.updateRuntimeMetrics(false, false,
-                FullSpeedNetworkManager.getSessionTxBytes(),
-                FullSpeedNetworkManager.getSessionRxBytes(),
-                0L, 0L);
+                sessionTxBytes,
+                sessionRxBytes,
+                0L, 0L,
+                peakTxBps, peakRxBps,
+                0L);
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
                 stopForeground(STOP_FOREGROUND_REMOVE);
@@ -237,6 +273,9 @@ public final class FullSpeedNetworkService extends Service {
 
     private void sampleTrafficAndThermal() {
         long now = System.currentTimeMillis();
+        if (sessionStartMs <= 0L) {
+            sessionStartMs = now;
+        }
         int uid = Process.myUid();
         long tx = Math.max(0L, TrafficStats.getUidTxBytes(uid));
         long rx = Math.max(0L, TrafficStats.getUidRxBytes(uid));
@@ -246,6 +285,15 @@ public final class FullSpeedNetworkService extends Service {
         long rxBps = (lastRxBytes >= 0 && rx >= lastRxBytes) ? ((rx - lastRxBytes) * 1000L) / elapsedMs : 0L;
         long sessionTx = baselineTxBytes >= 0 && tx >= baselineTxBytes ? tx - baselineTxBytes : 0L;
         long sessionRx = baselineRxBytes >= 0 && rx >= baselineRxBytes ? rx - baselineRxBytes : 0L;
+
+        sessionTxBytes = sessionTx;
+        sessionRxBytes = sessionRx;
+        if (txBps > peakTxBps) {
+            peakTxBps = txBps;
+        }
+        if (rxBps > peakRxBps) {
+            peakRxBps = rxBps;
+        }
 
         lastTxBytes = tx;
         lastRxBytes = rx;
@@ -266,7 +314,12 @@ public final class FullSpeedNetworkService extends Service {
             acquireLocks();
         }
 
-        FullSpeedNetworkManager.updateRuntimeMetrics(true, thermalPaused, sessionTx, sessionRx, txBps, rxBps);
+        FullSpeedNetworkManager.updateRuntimeMetrics(
+                true, thermalPaused,
+                sessionTx, sessionRx,
+                txBps, rxBps,
+                peakTxBps, peakRxBps,
+                sessionStartMs);
     }
 
     private void ensureChannel() {
@@ -290,25 +343,41 @@ public final class FullSpeedNetworkService extends Service {
         try {
             NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
             if (nm == null) return;
-            String windowText = FullSpeedNetworkManager.isScheduleEnabled(this)
-                    ? FullSpeedSchedule.formatWindow(
-                            FullSpeedNetworkManager.getStartMinutes(this),
-                            FullSpeedNetworkManager.getEndMinutes(this))
-                    : "Always active";
-            String detail;
-            if (thermalPaused) {
-                detail = "Thermal safety pause • " + windowText;
+            long now = System.currentTimeMillis();
+            long timedUntilMs = FullSpeedNetworkManager.getTimedBoostUntilMs(this);
+            int remMins = FullSpeedSchedule.remainingMinutes(now, timedUntilMs);
+            String modeText;
+            if (remMins > 0) {
+                modeText = "Boost " + FullSpeedSchedule.formatDuration(remMins * 60_000L) + " left";
+            } else if (FullSpeedNetworkManager.isScheduleEnabled(this)) {
+                modeText = FullSpeedSchedule.formatWindow(
+                        FullSpeedNetworkManager.getStartMinutes(this),
+                        FullSpeedNetworkManager.getEndMinutes(this));
             } else {
-                detail = windowText
-                        + " • ↑ " + FullSpeedSchedule.formatBytes(FullSpeedNetworkManager.getSessionTxBytes())
-                        + " / ↓ " + FullSpeedSchedule.formatBytes(FullSpeedNetworkManager.getSessionRxBytes());
+                modeText = "Always active";
             }
-            nm.notify(NOTIFICATION_ID, buildNotification(detail));
+            long elapsedMs = sessionStartMs > 0L ? Math.max(0L, now - sessionStartMs) : 0L;
+            String elapsedText = FullSpeedSchedule.formatDuration(elapsedMs);
+
+            String detail;
+            String expanded = null;
+            if (thermalPaused) {
+                detail = "Thermal safety pause • " + modeText + " • " + elapsedText;
+            } else {
+                detail = modeText
+                        + " • " + elapsedText
+                        + " • ↑ " + FullSpeedSchedule.formatBytes(sessionTxBytes)
+                        + " / ↓ " + FullSpeedSchedule.formatBytes(sessionRxBytes);
+                expanded = detail
+                        + "\nPeak: ↑ " + FullSpeedSchedule.formatBytesPerSec(peakTxBps)
+                        + " / ↓ " + FullSpeedSchedule.formatBytesPerSec(peakRxBps);
+            }
+            nm.notify(NOTIFICATION_ID, buildNotification(detail, expanded));
         } catch (Throwable ignored) {}
     }
 
     @SuppressWarnings("deprecation")
-    private Notification buildNotification(String contentText) {
+    private Notification buildNotification(String contentText, String expandedText) {
         Notification.Builder builder = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
                 ? new Notification.Builder(this, CHANNEL_ID)
                 : new Notification.Builder(this);
@@ -328,12 +397,34 @@ public final class FullSpeedNetworkService extends Service {
                 .setOngoing(true)
                 .setOnlyAlertOnce(true);
 
+        if (expandedText != null) {
+            builder.setStyle(new Notification.BigTextStyle().bigText(expandedText));
+        }
+
         try {
             Intent launch = getPackageManager().getLaunchIntentForPackage(getPackageName());
             if (launch != null) {
                 int piFlags = PendingIntent.FLAG_UPDATE_CURRENT
                         | (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? PendingIntent.FLAG_IMMUTABLE : 0);
                 builder.setContentIntent(PendingIntent.getActivity(this, 0, launch, piFlags));
+            }
+        } catch (Throwable ignored) {}
+
+        try {
+            Intent stopIntent = new Intent(this, FullSpeedNetworkService.class);
+            stopIntent.setAction(FullSpeedNetworkManager.ACTION_STOP_NOW);
+            int stopFlags = PendingIntent.FLAG_UPDATE_CURRENT
+                    | (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? PendingIntent.FLAG_IMMUTABLE : 0);
+            PendingIntent stopPi = PendingIntent.getService(this, STOP_ACTION_REQUEST_CODE, stopIntent, stopFlags);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                Notification.Action stopAction = new Notification.Action.Builder(
+                        Icon.createWithResource("android", android.R.drawable.ic_menu_close_clear_cancel),
+                        "Stop Boost",
+                        stopPi
+                ).build();
+                builder.addAction(stopAction);
+            } else {
+                builder.addAction(android.R.drawable.ic_menu_close_clear_cancel, "Stop Boost", stopPi);
             }
         } catch (Throwable ignored) {}
 

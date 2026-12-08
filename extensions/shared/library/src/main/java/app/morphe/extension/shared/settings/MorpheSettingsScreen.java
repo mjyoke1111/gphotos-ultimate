@@ -53,8 +53,12 @@ import app.morphe.extension.shared.patches.comfort.ComfortCleanup;
 import app.morphe.extension.shared.patches.comfort.ComfortCleanupScreen;
 import app.morphe.extension.shared.patches.developer.FlagSnapshotScreen;
 import app.morphe.extension.shared.patches.flags.PhotoFlagsRegistry;
+import app.morphe.extension.shared.patches.library.LibraryPowerManager;
+import app.morphe.extension.shared.patches.library.LibraryPowerScreen;
 import app.morphe.extension.shared.patches.network.FullSpeedNetworkManager;
 import app.morphe.extension.shared.patches.network.FullSpeedNetworkScreen;
+import app.morphe.extension.shared.patches.storage.StorageRescueManager;
+import app.morphe.extension.shared.patches.storage.StorageRescueScreen;
 import app.morphe.extension.shared.patches.toolkit.NativeToolkitDialog;
 
 /**
@@ -288,6 +292,8 @@ public final class MorpheSettingsScreen {
         // Stats summary chips row
         HorizontalScrollView chipsScroll = new HorizontalScrollView(activity);
         chipsScroll.setHorizontalScrollBarEnabled(false);
+        chipsScroll.setHorizontalFadingEdgeEnabled(true);
+        chipsScroll.setFadingEdgeLength((int) (24 * density));
         chipsScroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
         LinearLayout.LayoutParams chipsScrollLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         chipsScrollLp.setMargins(0, (int) (12 * density), 0, 0);
@@ -455,6 +461,32 @@ public final class MorpheSettingsScreen {
         content.addView(healthGroup);
 
         // ─────────────────────────────────────────────────────────────────────
+        // 1.62. Storage Rescue (Ultimate v1.1.0) — dry-run planner, default OFF.
+        // ─────────────────────────────────────────────────────────────────────
+        content.addView(createSectionHeader(activity, density, theme, "Storage Rescue"));
+        LinearLayout rescueGroup = createCardContainer(activity, density, theme);
+
+        final TextView[] rescueSubRef = new TextView[1];
+        LinearLayout rescueRow = createPreferenceItem(activity, density, theme,
+                "quantum_gm_ic_sd_storage_vd_theme_24",
+                MaterialVectorDrawable.TYPE_ARCHIVE,
+                "Storage Rescue Planner",
+                StorageRescueManager.getSummary(activity) + " — dry-run quota & verified space audit",
+                () -> StorageRescueScreen.showRescueDialog(activity, theme, () -> {
+                    if (rescueSubRef[0] != null) {
+                        rescueSubRef[0].setText(StorageRescueManager.getSummary(activity) + " — dry-run quota & verified space audit");
+                    }
+                }));
+        if (rescueRow.getChildCount() >= 2 && rescueRow.getChildAt(1) instanceof LinearLayout) {
+            LinearLayout col = (LinearLayout) rescueRow.getChildAt(1);
+            if (col.getChildCount() >= 2 && col.getChildAt(1) instanceof TextView) {
+                rescueSubRef[0] = (TextView) col.getChildAt(1);
+            }
+        }
+        rescueGroup.addView(rescueRow);
+        content.addView(rescueGroup);
+
+        // ─────────────────────────────────────────────────────────────────────
         // 1.65. Comfort & Cleanup (Ultimate) — declutter toggles, default OFF.
         // ─────────────────────────────────────────────────────────────────────
         content.addView(createSectionHeader(activity, density, theme, "Comfort & Cleanup"));
@@ -495,6 +527,32 @@ public final class MorpheSettingsScreen {
                 () -> PhotosTimelineFilter.showFolderPickerDialog(activity, theme)));
 
         content.addView(timelineGroup);
+
+        // ─────────────────────────────────────────────────────────────────────
+        // 1.75. Library Power (Ultimate v1.1.0) — smart filters & date audit, default OFF.
+        // ─────────────────────────────────────────────────────────────────────
+        content.addView(createSectionHeader(activity, density, theme, "Library Power"));
+        LinearLayout libraryGroup = createCardContainer(activity, density, theme);
+
+        final TextView[] librarySubRef = new TextView[1];
+        LinearLayout libraryRow = createPreferenceItem(activity, density, theme,
+                "quantum_gm_ic_collections_bookmark_vd_theme_24",
+                MaterialVectorDrawable.TYPE_PHOTO,
+                "Smart Views & Date Audit",
+                LibraryPowerManager.getSummary(activity) + " — smart filters, date-drift preview & manifest export",
+                () -> LibraryPowerScreen.showLibraryPowerDialog(activity, theme, () -> {
+                    if (librarySubRef[0] != null) {
+                        librarySubRef[0].setText(LibraryPowerManager.getSummary(activity) + " — smart filters, date-drift preview & manifest export");
+                    }
+                }));
+        if (libraryRow.getChildCount() >= 2 && libraryRow.getChildAt(1) instanceof LinearLayout) {
+            LinearLayout col = (LinearLayout) libraryRow.getChildAt(1);
+            if (col.getChildCount() >= 2 && col.getChildAt(1) instanceof TextView) {
+                librarySubRef[0] = (TextView) col.getChildAt(1);
+            }
+        }
+        libraryGroup.addView(libraryRow);
+        content.addView(libraryGroup);
         content.addView(createSectionHeader(activity, density, theme, "Interface & Navigation"));
         LinearLayout navGroup = createCardContainer(activity, density, theme);
 

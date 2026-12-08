@@ -1,8 +1,13 @@
 package app.morphe.extension.shared.patches.developer;
 
 import android.app.Activity;
+import android.app.Dialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.view.Gravity;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -30,15 +35,18 @@ public final class FlagSnapshotScreen {
     public static void showSnapshotsDialog(Activity activity, Theme theme) {
         float density = activity.getResources().getDisplayMetrics().density;
         List<FlagSnapshotManager.SavedSnapshot> snapshots = FlagSnapshotManager.listSnapshots(activity);
+        final Dialog[] dialogRef = new Dialog[1];
 
         ScrollView scroll = new ScrollView(activity);
         scroll.setLayoutParams(new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, (int) (360 * density)));
+        scroll.setVerticalFadingEdgeEnabled(true);
+        scroll.setFadingEdgeLength((int) (18 * density));
 
         LinearLayout layout = new LinearLayout(activity);
         layout.setOrientation(LinearLayout.VERTICAL);
         int padH = (int) (18 * density);
-        layout.setPadding(padH, (int) (4 * density), padH, (int) (12 * density));
+        layout.setPadding(padH, (int) (4 * density), padH, (int) (16 * density));
         scroll.addView(layout);
 
         TextView intro = new TextView(activity);
@@ -48,9 +56,44 @@ public final class FlagSnapshotScreen {
         intro.setLineSpacing(0, 1.2f);
         LinearLayout.LayoutParams introLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        introLp.setMargins(0, 0, 0, (int) (12 * density));
+        introLp.setMargins(0, 0, 0, (int) (10 * density));
         intro.setLayoutParams(introLp);
         layout.addView(intro);
+
+        LinearLayout actionRow = new LinearLayout(activity);
+        actionRow.setOrientation(LinearLayout.HORIZONTAL);
+        actionRow.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams actionRowLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        actionRowLp.setMargins(0, 0, 0, (int) (12 * density));
+        actionRow.setLayoutParams(actionRowLp);
+
+        TextView btnImport = createPillButton(activity, density, theme, "Import from Clipboard");
+        btnImport.setOnClickListener(v -> {
+            String raw = readClipboardText(activity);
+            if (raw == null || raw.trim().isEmpty()) {
+                Toast.makeText(activity, "Clipboard is empty", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            if (FlagSnapshotCodec.decode(raw) == null) {
+                Toast.makeText(activity, "Invalid snapshot JSON in clipboard", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            FlagSnapshotManager.SavedSnapshot imported = FlagSnapshotManager.importSnapshotJson(activity, raw);
+            if (imported == null) {
+                Toast.makeText(activity, "Invalid snapshot JSON in clipboard", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            Toast.makeText(activity,
+                    "Imported \"" + imported.snapshot.label + "\" (" + imported.snapshot.flags.size() + " flags)",
+                    Toast.LENGTH_SHORT).show();
+            if (dialogRef[0] != null) {
+                dialogRef[0].dismiss();
+            }
+            showSnapshotsDialog(activity, theme);
+        });
+        actionRow.addView(btnImport);
+        layout.addView(actionRow);
 
         if (snapshots.isEmpty()) {
             TextView empty = new TextView(activity);
@@ -101,7 +144,7 @@ public final class FlagSnapshotScreen {
             }
         }
 
-        PhenotypeFlagManager.createM3ActionDialog(
+        dialogRef[0] = PhenotypeFlagManager.createM3ActionDialog(
                 activity,
                 "Flag Snapshots & Diff",
                 scroll,
@@ -117,7 +160,8 @@ public final class FlagSnapshotScreen {
                         Toast.makeText(activity, "Failed to save flag snapshot", Toast.LENGTH_SHORT).show();
                     }
                 }
-        ).show();
+        );
+        dialogRef[0].show();
     }
 
     private static void showDiffAndRestoreDialog(Activity activity, Theme theme,
@@ -155,21 +199,52 @@ public final class FlagSnapshotScreen {
             }
         }
 
+        LinearLayout container = new LinearLayout(activity);
+        container.setOrientation(LinearLayout.VERTICAL);
+
+        LinearLayout toolbar = new LinearLayout(activity);
+        toolbar.setOrientation(LinearLayout.HORIZONTAL);
+        toolbar.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        toolbar.setPadding((int) (18 * density), (int) (2 * density), (int) (18 * density), (int) (8 * density));
+
+        TextView btnCopyJson = createPillButton(activity, density, theme, "Copy JSON");
+        btnCopyJson.setOnClickListener(v -> {
+            String encoded = FlagSnapshotCodec.encode(
+                    saved.snapshot.label,
+                    saved.snapshot.timestampMs,
+                    saved.snapshot.flags
+            );
+            ClipboardManager cm = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm != null) {
+                cm.setPrimaryClip(ClipData.newPlainText("GPhotos Flag Snapshot", encoded));
+                Toast.makeText(activity,
+                        "Copied snapshot JSON (" + saved.snapshot.flags.size() + " flags)",
+                        Toast.LENGTH_SHORT).show();
+            } else {
+                Toast.makeText(activity, "Clipboard unavailable", Toast.LENGTH_SHORT).show();
+            }
+        });
+        toolbar.addView(btnCopyJson);
+        container.addView(toolbar);
+
         ScrollView scroll = new ScrollView(activity);
         scroll.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, (int) (300 * density)));
+                ViewGroup.LayoutParams.MATCH_PARENT, (int) (280 * density)));
+        scroll.setVerticalFadingEdgeEnabled(true);
+        scroll.setFadingEdgeLength((int) (18 * density));
         TextView tv = new TextView(activity);
         tv.setText(sb.toString());
         tv.setTextSize(12f);
         tv.setTextColor(theme.textPrimary);
-        tv.setPadding((int) (18 * density), (int) (6 * density), (int) (18 * density), (int) (12 * density));
+        tv.setPadding((int) (18 * density), (int) (4 * density), (int) (18 * density), (int) (18 * density));
         tv.setTextIsSelectable(true);
         scroll.addView(tv);
+        container.addView(scroll);
 
         PhenotypeFlagManager.createM3ActionDialog(
                 activity,
                 "Snapshot Diff",
-                scroll,
+                container,
                 "Restore & Restart",
                 () -> {
                     int count = FlagSnapshotManager.restoreSnapshot(activity, saved.snapshot);
@@ -177,5 +252,43 @@ public final class FlagSnapshotScreen {
                     DeviceSpoofHelper.restartApp(activity);
                 }
         ).show();
+    }
+
+    private static TextView createPillButton(Activity activity, float density, Theme theme, String label) {
+        TextView btn = new TextView(activity);
+        btn.setText(label);
+        btn.setTextSize(12.5f);
+        btn.setGravity(Gravity.CENTER);
+        btn.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        btn.setTextColor(theme.primary);
+        int padH = (int) (14 * density);
+        int padV = (int) (8 * density);
+        btn.setPadding(padH, padV, padH, padV);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setCornerRadius(18 * density);
+        bg.setColor(theme.surfaceContainer);
+        bg.setStroke((int) (1 * density), theme.primary);
+        btn.setBackground(bg);
+        btn.setClickable(true);
+        btn.setFocusable(true);
+        return btn;
+    }
+
+    private static String readClipboardText(Activity activity) {
+        try {
+            ClipboardManager cm = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm == null || !cm.hasPrimaryClip()) return null;
+            ClipData clip = cm.getPrimaryClip();
+            if (clip == null || clip.getItemCount() == 0) return null;
+            ClipData.Item item = clip.getItemAt(0);
+            if (item == null) return null;
+            CharSequence text = item.getText();
+            if (text == null) {
+                text = item.coerceToText(activity);
+            }
+            return text != null ? text.toString() : null;
+        } catch (Throwable ignored) {
+            return null;
+        }
     }
 }
