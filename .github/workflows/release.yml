@@ -176,7 +176,10 @@ jobs:
           TAG: ${{ steps.release.outputs.new_release_git_tag }}
         run: |
           set -euo pipefail
-          ( cd patches/build/libs && sha256sum patches-*.mpp ) > SHA256SUMS
+          ( cd patches/build/libs && for f in patches-*.mpp; do
+              case "$f" in *-sources.mpp|*-javadoc.mpp) continue ;; esac
+              sha256sum "$f"
+            done ) > SHA256SUMS
           cat SHA256SUMS
           gh release upload "$TAG" SHA256SUMS --repo "$GITHUB_REPOSITORY" --clobber
 
