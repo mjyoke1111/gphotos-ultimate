@@ -146,7 +146,7 @@ jobs:
             echo "status=skipped-no-cli" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          mpp="$(ls -t patches/build/libs/patches-*.mpp 2>/dev/null | head -n1 || true)"
+          mpp="$(ls -t patches/build/libs/patches-*.mpp 2>/dev/null | grep -vE '(-sources|-javadoc)\.mpp$' | head -n1 || true)"
           if [ -z "$mpp" ]; then
             echo "::warning::no .mpp produced by the build — skipping binding verification"
             echo "status=no-mpp" >> "$GITHUB_OUTPUT"
@@ -179,6 +179,7 @@ jobs:
             mpp_count=0
             for f in patches/build/libs/patches-*.mpp; do
               [ -e "$f" ] || continue
+              case "$f" in *-sources.mpp|*-javadoc.mpp) continue ;; esac
               echo "| artifact | \`$(basename "$f")\` ($(du -h "$f" | cut -f1)) |"
               mpp_count=$((mpp_count + 1))
             done
@@ -190,7 +191,9 @@ jobs:
         with:
           name: gphotos-ultimate-mpp
           path: |
-            patches/build/libs/*.mpp
+            patches/build/libs/patches-*.mpp
+            !patches/build/libs/*-sources.mpp
+            !patches/build/libs/*-javadoc.mpp
             patches-list.json
             patches-bundle.json
           if-no-files-found: error

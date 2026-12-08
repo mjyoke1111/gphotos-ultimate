@@ -55,7 +55,9 @@ colab exec -s gphotos-e2e -f scripts/e2e/colab_e2e_factory.py \
   --env "GITHUB_TOKEN=$TOKEN" --env "BRANCH=main" --timeout 0
 ```
 
-### The 18 checks
+### The 19 live-release checks (verified on both `8.0.0.1011730683` and `8.3.0.1032258758` = `38 / 38`)
+
+Run directly against the published GitHub Release `patches-1.0.0.mpp` (`scripts/e2e/colab_live_release_e2e.py`):
 
 | # | Check | Assertion |
 |---|---|---|
@@ -64,19 +66,20 @@ colab exec -s gphotos-e2e -f scripts/e2e/colab_e2e_factory.py \
 | 3 | Cold launch | `HomeActivity` alive, pid non-empty |
 | 4 | **Stock-first** | `FullSpeedNetworkService` **not** foreground with defaults |
 | 5 | Settings render | Morphe Settings + Full-Speed + Backup Health visible |
-| 6 | Schedule dialog | `Start: 23:00`, `End: 07:00`, guards, presets |
-| 7 | Foreground service | `isForeground=true` for the DataSync service |
-| 8 | Locks + notification | `MorphePhotos:FullSpeedNetwork` WakeLock, notification `id=49102` |
-| 9 | Unfocused survival | service still foreground after `KEYCODE_HOME` |
-| 10 | Live status | settings chip/subtitle reflects `Full Active` |
-| 11 | Schedule window | prefs `1380 → 420` persisted + `AlarmManager` tick registered |
-| 12 | Cold restart | force-stop → relaunch restores the service and stays stable ≥10 s |
-| 13 | Disable | toggling off stops the service and writes `false` |
-| 14 | Pipeline ledger | Pixel spoof + GmsCore detected + bindings bound |
-| 15 | Comfort dialog | all declutter filters rendered |
-| 16 | Phenotype write | flag `45763041` written `false` |
-| 17 | Flag snapshots | snapshot file written + diff card rendered |
-| 18 | Crash scan | zero `FATAL EXCEPTION` / `RemoteServiceException` in logcat |
+| 6 | Live version pill | Settings header displays `v1.0.0` from published `.mpp` manifest |
+| 7 | Schedule dialog | `Start: 23:00`, `End: 07:00`, guards, presets |
+| 8 | Foreground service | `isForeground=true` for the DataSync service |
+| 9 | Locks + notification | `MorphePhotos:FullSpeedNetwork` WakeLock, monochrome notification `id=49102` |
+| 10 | Unfocused survival | service still foreground after `KEYCODE_HOME` |
+| 11 | Live status | settings chip/subtitle reflects `Full Active` |
+| 12 | Schedule window | prefs `1380 → 420` persisted + `AlarmManager` tick registered |
+| 13 | Cold restart | force-stop → relaunch restores the service and stays stable ≥10 s |
+| 14 | Disable | toggling off stops the service and writes `false` |
+| 15 | Pipeline ledger | Pixel spoof + GmsCore detected + bindings bound |
+| 16 | Comfort dialog | all 7 declutter filters rendered cleanly |
+| 17 | Phenotype write | flag `45763041` written `false` |
+| 18 | Flag snapshots | snapshot file written + diff card rendered |
+| 19 | Crash scan | zero `FATAL EXCEPTION` / `RemoteServiceException` in logcat |
 
 Screenshots are captured to `docs/assets/screenshots/` (`emu-*.png`) and the machine-readable report
 to `/content/e2e/e2e_results.json`.

@@ -153,8 +153,8 @@
     <text x="398" y="99" font-family="DejaVu Sans Mono, monospace" font-size="11.5" fill="#64748B">8.0.0 Stable Anchor → 8.3.0 Latest</text>
 
     <rect x="748" width="350" height="114" rx="16" fill="#0E1729" stroke="#1E293B"/>
-    <text x="772" y="54" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="34" font-weight="700" fill="#A78BFA">18 / 18 E2E</text>
-    <text x="772" y="80" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="14" font-weight="600" fill="#E2E8F0">Android 10 Emulator Verified</text>
+    <text x="772" y="54" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="34" font-weight="700" fill="#A78BFA">38 / 38 E2E</text>
+    <text x="772" y="80" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="14" font-weight="600" fill="#E2E8F0">8.0.0 &amp; 8.3.0 Live Verified</text>
     <text x="772" y="99" font-family="DejaVu Sans Mono, monospace" font-size="11.5" fill="#64748B">Patched APK + MicroG + UI + Service</text>
 
     <rect x="1122" width="350" height="114" rx="16" fill="#0E1729" stroke="#1E293B"/>

@@ -1,141 +1,98 @@
-# Morphe Google Photos (MGP) Commands Runbook
+# GPhotos Ultimate — Commands Runbook
 
-Executable command reference for developing, building, releasing, deploying, and debugging **Morphe Google Photos (MGP)** and **GooglePhotos-Patched**.
+Quick-reference commands for testing, building, verifying bindings, running Android emulator E2E, and releasing `mjyoke1111/gphotos-ultimate`.
+
+> This repository publishes **source + Morphe patch bundles (`.mpp`) only** — it never hosts or distributes patched Google Photos APKs (see [NOTICE.md](NOTICE.md)).
 
 ---
 
-## 1. Local Building & Compilation
+## 1. Offline Regression Gates (438 checks)
 
-### Build Morphe Patches Bundle
-Compiles Kotlin sources, generates DEX bytecode, and outputs `patches-*.mpp` + `patches-list.json`.
 ```bash
+sh tests/security/run.sh   # 193 security & redaction checks (zero network)
+sh tests/fixes/run.sh      # 154 regression checks + 5 real SQLite timeline queries
+sh tests/ultimate/run.sh   # 86 Full-Speed schedule, failure parser, snapshot codec & contract checks
+```
+
+Run all three in one command:
+
+```bash
+sh tests/security/run.sh && sh tests/fixes/run.sh && sh tests/ultimate/run.sh
+```
+
+---
+
+## 2. Build the Patch Bundle (`.mpp`)
+
+```bash
+# Build Android-compatible .mpp bundle + AnimalSniffer API check + patches-list.json
 ./gradlew :patches:buildAndroid generatePatchesList
-```
 
-### Compile Kotlin Only (Fast Verification)
-Validates code changes and imports without packaging full DEX.
-```bash
-./gradlew :patches:compileKotlin
-```
-
-### Clean Build Cache
-```bash
-./gradlew clean
+# Inspect generated bundle metadata
+unzip -p patches/build/libs/patches-*.mpp META-INF/MANIFEST.MF
 ```
 
 ---
 
-## 2. Release Management (GitHub CLI)
+## 3. Verify Patch-Time Symbol Bindings (Real Stock APKs)
 
-> **Note**: Releases are manual via `workflow_dispatch`. Commits to `main` do not auto-release.
+Requires a stock Google Photos APK (e.g. `8.0.0.1011730683` or `8.3.0.1032258758`) and `morphe-cli`:
 
-### Trigger a Patch Release (`1.0.0` → `1.0.1`)
-Automatically cuts a release, generates release notes, and triggers the downstream APK builder.
 ```bash
-gh workflow run release.yml --repo Akash-Sriram/morphe-google-photos -f release_type=patch
+MORPHE_CLI=/path/to/morphe-cli \
+  bash scripts/verify-bindings.sh patches/build/libs/patches-1.0.0.mpp stock_apks/*.apk
 ```
 
-### Trigger a Minor Release (`1.0.0` → `1.1.0`)
-```bash
-gh workflow run release.yml --repo Akash-Sriram/morphe-google-photos -f release_type=minor
-```
-
-### Trigger with Custom Version Tag
-```bash
-gh workflow run release.yml --repo Akash-Sriram/morphe-google-photos -f custom_tag=1.1.0
-```
-
-### Monitor Release Progress
-```bash
-gh run list --repo Akash-Sriram/morphe-google-photos -L 1
-gh run watch --repo Akash-Sriram/morphe-google-photos
-```
+Asserts 100% required bindings resolved (`Bound ...`), zero `null` bindings, `Applied: GmsCore support`, and zero `WARNING:` / `ERROR:` / `Exception` lines.
 
 ---
 
-## 3. Downstream APK Builder (`GooglePhotos-Patched`)
+## 4. End-to-End Android Emulator Verification (Colab)
 
-### Trigger Downstream Build Manually
+Run the live published `.mpp` against any stock Google Photos target on a headless Android 10 (API 29) emulator:
+
 ```bash
-gh workflow run build_and_patch.yml --repo Akash-Sriram/GooglePhotos-Patched
+colab new -s gphotos-e2e --high-mem
+colab exec -s gphotos-e2e -f scripts/e2e/colab_live_release_e2e.py \
+  --env "RELEASE_TAG=v1.0.0" --env "TARGET_VERSION=8.0.0.1011730683" --timeout 0
+# Always stop the Colab VM when finished:
+colab stop -s gphotos-e2e
 ```
 
-### Monitor Downstream Build Status
-```bash
-gh run list --repo Akash-Sriram/GooglePhotos-Patched -L 1
-gh run view --repo Akash-Sriram/GooglePhotos-Patched
-```
-
-### Download the Latest Patched APK
-```bash
-gh release download --repo Akash-Sriram/GooglePhotos-Patched --pattern "*.apk" --dir /tmp/
-```
+Full test matrix and reproduction guide: [docs/TESTING.md](docs/TESTING.md).
 
 ---
 
-## 4. Device Deployment & ADB Operations
+## 5. Releasing & Supply-Chain Verification
 
-### Install Patched APK
+Releases are automated via `semantic-release` (`.github/workflows/release.yml`) on every push to `main` (stable `vX.Y.Z`) or `dev` (prerelease `vX.Y.Z-dev.N`), strictly gated behind a green `CI` (`ci.yml`) run on the exact commit SHA. See [docs/RELEASING.md](docs/RELEASING.md).
+
+### Manual workflow triggers (GitHub CLI)
+
 ```bash
-adb install -r -d /tmp/GooglePhotos-*-patched.apk
+# Ad-hoc manual .mpp build (no release)
+gh workflow run build.yml --repo mjyoke1111/gphotos-ultimate -f ref=main -f upload_artifact=true
+
+# Preview next semantic version (dry run)
+gh workflow run release.yml --repo mjyoke1111/gphotos-ultimate --ref main -f bump=auto -f dry_run=true
+
+# Force a specific bump on main
+gh workflow run release.yml --repo mjyoke1111/gphotos-ultimate --ref main -f bump=patch -f dry_run=false
 ```
 
-### Fix Data Sandbox Ownership (Fix Crash if Restoring Files via Root)
-```bash
-APP_PKG="app.morphe.android.apps.photos"
-APP_UID=$(adb shell pm list packages -U | grep "$APP_PKG" | sed 's/.*uid://')
-echo "Setting permissions for UID: $APP_UID"
+### Verify a downloaded release bundle
 
-adb shell "su -c 'chown -R ${APP_UID}:${APP_UID} /data/data/${APP_PKG}/files /data/data/${APP_PKG}/shared_prefs'"
-adb shell "su -c 'chmod 771 /data/data/${APP_PKG}/files /data/data/${APP_PKG}/shared_prefs'"
+```bash
+curl -fsSLO https://github.com/mjyoke1111/gphotos-ultimate/releases/download/v1.0.0/patches-1.0.0.mpp
+curl -fsSLO https://github.com/mjyoke1111/gphotos-ultimate/releases/download/v1.0.0/SHA256SUMS
+sha256sum -c SHA256SUMS
+gh attestation verify patches-1.0.0.mpp --repo mjyoke1111/gphotos-ultimate
 ```
 
-### Monitor Photos Crash Logs & Morphe Hooks
+### Force jsDelivr CDN cache refresh (Morphe Manager)
+
 ```bash
-adb logcat -c
-adb logcat | grep -E "AndroidRuntime|Morphe|PhotosModelSeeder|Phenotype"
-```
-
----
-
-## 5. Offline AI Models Management (Galaxy S24 / Non-Root)
-
-### Verify Models on Device
-```bash
-# Check internal app sandbox
-adb shell "run-as app.morphe.android.apps.photos ls -la files/datadownload/shared/public/"
-
-# Check persistent media backup directory
-adb shell "ls -la /storage/emulated/0/Android/media/app.morphe.android.apps.photos/"
-```
-
-### Pre-seed Models Offline via ADB (Alternative to Auto-Downloader)
-```bash
-# Push zip to persistent media cache
-adb push photos_models.zip /storage/emulated/0/Android/media/app.morphe.android.apps.photos/photos_models.zip
-```
-
-### Scan Official App for New Models & Flags
-```bash
-cd ../GooglePhotos-Patched
-python3 tools/sync_and_detect_new_models.py --diff-only
-```
-
----
-
-## 6. Repository & Security Maintenance
-
-### Check Dependabot Security Alerts
-```bash
-gh api repos/Akash-Sriram/morphe-google-photos/dependabot/alerts --jq '.[] | select(.state == "open") | {pkg: .dependency.package.name, severity: .security_advisory.severity, summary: .security_advisory.summary}'
-```
-
-### List Open Pull Requests
-```bash
-gh pr list --repo Akash-Sriram/morphe-google-photos
-```
-
-### Merge a Dependabot PR
-```bash
-gh pr merge <PR_NUMBER> --repo Akash-Sriram/morphe-google-photos --squash --delete-branch
+for f in patches-bundle.json patches-bundle.png patches-list.json README.md PATCHES.md; do
+  curl -fsS "https://purge.jsdelivr.net/gh/mjyoke1111/gphotos-ultimate@main/${f}"
+done
 ```

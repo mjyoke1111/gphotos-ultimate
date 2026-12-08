@@ -2,7 +2,7 @@
 
 > Morphe Settings section for backup observability and repair. Default: OFF.
 >
-> Shipping split: **v1.0** ships the observability half (Backup Health toggle, classified error console from the existing `MORPHE_BACKUP` log path, retry preference). Item-level retry, schedule and queue priority require hooks into the per-item upload pipeline and land in **v1.x** after APK-level verification.
+> Shipping split: **v1.0.0** ships the observability half (**Backup Health** toggle, classified error console from the existing `MORPHE_BACKUP` log path, plus the read-only **Pipeline & Storage Ledger** self-check). Item-level retry, upload schedule gate, and queue priority require hooks into the per-item upload pipeline and land in **v1.x** (note: Full-Speed Background Network ships its own independent time-window transfer scheduler in `v1.0.0`).
 
 ## Problem
 
@@ -102,7 +102,6 @@ Fingerprint risk: **Medium**. Read paths ride on already-anchored classes; the r
 
 ## Milestone
 
-- **v1.0.0** — failure capture, failed-backups list, one-tap retry with 2-attempt cap, quota ledger with provenance, schedule gate, queue priority. Status strip in the settings overview.
-- **v1.0.x** — failure-class taxonomy refinement based on real reports; per-row **Open in Photos** deep link.
-- **v1.x** — ledger history (last 30 days) feeding Storage Rescue's "what did we actually save" display.
-- **v2.x** — retry failures become a trigger source for Automation rules.
+- **v1.0.0 (shipped)** — Backup Health master toggle (OFF by default), classified error console over the `MORPHE_BACKUP` log path, category summary + copy-all, and the on-device **Pipeline & Storage Ledger** (spoof/GmsCore/Toolkit bindings/Doze self-check + read-only Photos SQLite item counts).
+- **v1.x (planned)** — item-level failure capture, one-tap retry with 2-attempt cap, queue priority, per-row **Open in Photos** deep link, and 30-day ledger history.
+- **v2.x (planned)** — retry failures become a trigger source for Automation rules.

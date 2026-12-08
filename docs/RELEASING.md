@@ -5,7 +5,7 @@ nobody edits a version number by hand.
 
 | Branch | Channel | Version shape | Audience |
 |---|---|---|---|
-| `dev` | `dev` (prerelease) | `v1.0.0-dev.1`, `v1.0.0-dev.2`, … | testers, Morphe Manager prerelease users |
+| `dev` | `dev` (prerelease) | `v1.1.0-dev.1`, `v1.1.0-dev.2`, … | testers, Morphe Manager prerelease users |
 | `main` | `latest` (stable) | `v1.0.0`, `v1.1.0`, `v1.1.1`, … | everyone |
 
 `semantic-release` owns `CHANGELOG.md`, `gradle.properties:version`,
@@ -28,34 +28,14 @@ does and what users have configured*:
 
 Roadmap anchors:
 
-- **v1.0.0** — first stable: 100% of MGP features + Backup Health + Comfort & Cleanup.
+- **v1.0.0 (shipped)** — first stable: 100% of MGP features + Full-Speed Background Network Engine with scheduler + Backup Health & Pipeline Ledger + Comfort & Cleanup (7 filters) + Flag Snapshots & Diff.
 - **v1.x** — Storage Rescue, Library Power (minor bumps).
 - **v2.x** — Automation, Developer mode.
 - **v3.x** — Pixelify crossover hook set + companion API.
 
-### Version baseline (one-time)
+### Version baseline (completed at v0.9.0)
 
-This repository is a fork, so its history still carries the upstream MGP tags
-(`v1.19.x`). Delete them **before the first release** or the first stable will be
-`v1.20.0` instead of `v1.0.0`:
-
-```bash
-# local
-git tag -l 'v*' | xargs -r git tag -d
-# remote (only tags that were actually pushed)
-git ls-remote --tags origin | awk '{print $2}' | sed 's|refs/tags/||' | grep -v '\^{}' \
-  | xargs -r -n1 git push origin --delete
-```
-
-Then set the baseline in `gradle.properties` to a pre-1.0 value:
-
-```properties
-version = 0.0.0
-```
-
-With no reachable tags and no releasable commit, `semantic-release` keeps quiet;
-the first `feat` on `dev` produces `v1.0.0-dev.1`, and the first release on
-`main` produces `v1.0.0`.
+This repository forked from MGP `v1.19.x`; the upstream tags were pruned before the `v0.9.0` baseline so `semantic-release` now tracks `v0.9.0` → `v0.10.0` → `v0.11.x` → `v1.0.0` cleanly. Never run `git push --tags` from a clone that fetched `upstream` tags.
 
 ---
 
@@ -108,7 +88,7 @@ workflows for it, so no second CI run and no second release are produced.
 ### Before merging `dev` → `main`
 
 - [ ] CI green on `dev` at the commit you intend to promote.
-- [ ] `v1.0.0-dev.N` prerelease installed from Morphe Manager on a real device.
+- [ ] `v1.x.y-dev.N` prerelease installed from Morphe Manager on a real device or emulator.
 - [ ] Patched APK smoke test: sign-in, original-quality upload, timeline opens, Morphe Settings opens.
 - [ ] Stock-first audit: fresh install with default profile only spoofs identity — every
       Ultimate section reads OFF in Morphe Settings.
@@ -120,7 +100,7 @@ workflows for it, so no second CI run and no second release are produced.
 
 - [ ] Release page shows `patches-<version>.mpp`, `SHA256SUMS`, and attestation.
 - [ ] `patches-bundle.json` on the branch reports the new version and a resolvable
-      `downloadUrlTemplate` (`https://github.com/<owner>/<repo>/releases/download/v<version>/patches-<version>.mpp`).
+      `download_url` (`https://github.com/<owner>/<repo>/releases/download/v<version>/patches-<version>.mpp`).
 - [ ] `patches-list.json` version matches; `README.md` and `PATCHES.md` regenerated in the
       same `chore(release)` commit.
 - [ ] jsDelivr serves the new `patches-bundle.json` (cache purge step, or `?v=<version>` check).

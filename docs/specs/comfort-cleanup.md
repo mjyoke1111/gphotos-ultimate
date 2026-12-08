@@ -1,6 +1,6 @@
 # Comfort & Cleanup
 
-> Silences Google One upsells, print-store promotions, and backup nags, and gives category-level control over Memories. Ships in v1.0.0. Default: OFF.
+> Reversible declutter layer for Google Photos. **v1.0.0** ships 7 Phenotype-backed declutter filters inside a Material 3 sheet (`Quiet Google Photos`); view-hook suppression for Google One upsells, print-store ads, and Memories categories lands in **v1.x**. Default: OFF.
 
 ## Problem
 
@@ -100,28 +100,26 @@ Fingerprint risk: **Low** for storage upsells, print store and backup nags (stri
 - Turkish and German locale fixtures: upsell suppression still works, proving anchors are resource-based rather than copy-based.
 - Toggling any switch takes effect without restarting the app at most one screen transition later, and all toggles survive process death.
 
-## Shipped in v0.11.0 (scope change, documented)
+## Shipped in v1.0.0 (7 reversible declutter filters)
 
-v1 ships **declutter toggles backed by registered Phenotype flags** — the same write path the
-in-app Flag Manager uses (`PhenotypeFlagManager.getPrefs`), so no new injection exists:
+`v1.0.0` ships **7 declutter toggles backed by registered Phenotype flags** inside a dedicated Material 3 dialog (`ComfortCleanupScreen`), using the same write path as the in-app Flag Manager (`PhenotypeFlagManager.getPrefs`):
 
 | Toggle | Flag id | Surface |
 |---|---|---|
 | Quiet Memories Explore | `45763041` | Stacked Reels-style Explore card |
 | Hide Photo Puzzle card | `45762615` | "Let's play" mini-game card |
-| Hide Create-tab banner | `45754250` | Rotating hero banner |
-| Hide suggestion chips | `45774010` | Quick-action pill row |
+| Hide Create-tab hero banner | `45754250` | Rotating hero banner |
+| Hide Create suggestion chips | `45774010` | Quick-action pill row |
+| Hide Made-For-You promo shelf | `45815129` | Made-For-You suggestion carousel in Create |
+| Hide Google One avatar ring | `45531621` | Multi-color Google One subscriber ring |
+| Hide Gemini blue aura ring | `45781251` | Blue gradient subscriber aura around avatar |
 
-Each toggle writes `false` when on and *removes* the override when off (stock restored).
-No toggle is written until the user acts.
+Each toggle writes `false` when on and *removes* the override when off (stock restored); **Reset All** clears all 7 overrides cleanly. No toggle is written until the user acts.
 
-**Deferred to v1.x (needs APK verification):** Google One upsell banners, print-store ads and
-storage nags are not flag-addressable from the seeded database (numeric ids only) and require
-either a curated flag-name database import or patch-time view suppression verified on device.
+**Deferred to v1.x (needs patch-time view hooks):** Google One storage upsell banners, print-store ads, backup nags, Memories categories, and the **What was hidden** counter screen.
 
 ## Milestone
 
-- **v1.0.0** — master switch, hide storage upsells, hide print store, hide backup nags, **What was hidden** counter screen.
-- **v1.0.x** — Memories categories screen with notification suppression.
-- **v1.x** — hide account promos via curated flag override with reset integration; `inactive on this version` detection surfaced in Diagnostics.
-- **v2.x** — suppression rules become Automation actions ("on new media from print-store source → notify only").
+- **v1.0.0 (shipped)** — 7 independent, reversible Phenotype declutter filters in `Comfort & Cleanup` (`Quiet Google Photos`) with one-tap `Reset All`.
+- **v1.x (planned)** — view-hook suppression for Google One storage upsells, print-store ads, backup nags, Memories categories, and **What was hidden** diagnostic counter.
+- **v2.x (planned)** — suppression rules integrated with Automation actions.

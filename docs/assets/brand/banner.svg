@@ -104,7 +104,7 @@
   </g>
 
   <!-- Footer Micro-Metrics -->
-  <text x="66" y="472" font-family="DejaVu Sans Mono, monospace" font-size="13.5" fill="#64748B">Targets: Google Photos 8.0.0 – 8.3.0  |  Android 10 Emulator E2E Verified  |  438 Offline Checks</text>
+  <text x="66" y="472" font-family="DejaVu Sans Mono, monospace" font-size="13.5" fill="#64748B">Targets: Google Photos 8.0.0 – 8.3.0  |  38/38 Dual-Build Live E2E  |  438 Offline Checks</text>
 
   <!-- Right Column: Material 3 Morphe Settings Live Card Preview -->
   <g transform="translate(972,46)">
