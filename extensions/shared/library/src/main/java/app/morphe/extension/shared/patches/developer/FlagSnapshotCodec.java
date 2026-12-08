@@ -214,10 +214,18 @@ public final class FlagSnapshotCodec {
             switch (c) {
                 case '\\': out.append("\\\\"); break;
                 case '"': out.append("\\\""); break;
+                case '\b': out.append("\\b"); break;
+                case '\f': out.append("\\f"); break;
                 case '\n': out.append("\\n"); break;
                 case '\r': out.append("\\r"); break;
                 case '\t': out.append("\\t"); break;
-                default: out.append(c); break;
+                default:
+                    if (c < 0x20) {
+                        out.append(String.format(java.util.Locale.US, "\\u%04x", (int) c));
+                    } else {
+                        out.append(c);
+                    }
+                    break;
             }
         }
         return out.toString();
@@ -234,11 +242,26 @@ public final class FlagSnapshotCodec {
             char c = json.charAt(i);
             if (esc) {
                 switch (c) {
+                    case 'b': sb.append('\b'); break;
+                    case 'f': sb.append('\f'); break;
                     case 'n': sb.append('\n'); break;
                     case 'r': sb.append('\r'); break;
                     case 't': sb.append('\t'); break;
                     case '"': sb.append('"'); break;
                     case '\\': sb.append('\\'); break;
+                    case 'u':
+                        if (i + 4 < json.length()) {
+                            String hex = json.substring(i + 1, i + 5);
+                            try {
+                                sb.append((char) Integer.parseInt(hex, 16));
+                                i += 4;
+                            } catch (NumberFormatException ignored) {
+                                sb.append('u');
+                            }
+                        } else {
+                            sb.append('u');
+                        }
+                        break;
                     default: sb.append(c); break;
                 }
                 esc = false;

@@ -15,6 +15,7 @@ import struct
 import subprocess
 import sys
 import time
+import urllib.parse
 import xml.etree.ElementTree as ET
 import zlib
 
@@ -33,6 +34,7 @@ TOKEN = os.environ["GITHUB_TOKEN"]
 BRANCH = os.environ.get("BRANCH", "feat/v1.1-ultimate-suite")
 TARGET_VER = os.environ.get("TARGET_VERSION", "8.0.0.1011730683")
 REPO = os.environ.get("REPO", "mjyoke1111/gphotos-ultimate")
+BUILD_VERSION = os.environ.get("BUILD_VERSION", "").strip()
 
 os.environ["ANDROID_HOME"] = SDK
 os.environ["ANDROID_SDK_ROOT"] = SDK
@@ -83,12 +85,16 @@ sh("DEBIAN_FRONTEND=noninteractive apt-get install -y -qq openjdk-17-jdk-headles
 STOCK_APK = f"{STOCK}/com.google.android.apps.photos_{TARGET_VER}.apk"
 
 downloads = [
-    ("cmdline-tools", "curl -fsSL -o /tmp/cmdline.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip"),
-    ("morphe-cli", f"curl -fsSL -o {TOOLS}/morphe-cli.jar https://github.com/MorpheApp/morphe-desktop/releases/download/v2.6.3/morphe-desktop-2.6.3-all.jar"),
-    ("apkeep", f"curl -fsSL -o {TOOLS}/apkeep https://github.com/EFForg/apkeep/releases/download/1.1.0/apkeep-x86_64-unknown-linux-gnu && chmod +x {TOOLS}/apkeep"),
-    ("microg", f"curl -fsSL -o {APKS}/microg.apk https://github.com/MorpheApp/MicroG-RE/releases/download/7.5.0/microg-7.5.0.apk"),
     ("git-clone", f"rm -rf {WORK} && git clone --depth 1 -b {BRANCH} https://mjyoke1111:{TOKEN}@github.com/{REPO}.git {WORK}"),
 ]
+if not os.path.exists(f"{SDK}/cmdline-tools/latest/bin/sdkmanager"):
+    downloads.append(("cmdline-tools", "curl -fsSL -o /tmp/cmdline.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip"))
+if not os.path.exists(f"{TOOLS}/morphe-cli.jar"):
+    downloads.append(("morphe-cli", f"curl -fsSL -o {TOOLS}/morphe-cli.jar https://github.com/MorpheApp/morphe-desktop/releases/download/v2.6.3/morphe-desktop-2.6.3-all.jar"))
+if not os.path.exists(f"{TOOLS}/apkeep"):
+    downloads.append(("apkeep", f"curl -fsSL -o {TOOLS}/apkeep https://github.com/EFForg/apkeep/releases/download/1.1.0/apkeep-x86_64-unknown-linux-gnu && chmod +x {TOOLS}/apkeep"))
+if not os.path.exists(f"{APKS}/microg.apk"):
+    downloads.append(("microg", f"curl -fsSL -o {APKS}/microg.apk https://github.com/MorpheApp/MicroG-RE/releases/download/7.5.0/microg-7.5.0.apk"))
 
 def run_dl(item):
     name, cmd = item
@@ -109,6 +115,8 @@ if not os.path.exists(sdkmanager):
 sh(f"yes | {sdkmanager} --sdk_root={SDK} --licenses >/dev/null 2>&1 || true")
 
 def setup_sdk():
+    if os.path.exists(f"{SDK}/system-images/android-29/default/x86_64") and os.path.exists(f"{SDK}/build-tools/35.0.0/apksigner"):
+        return "sdk-cached"
     r = subprocess.run(
         f"{sdkmanager} --sdk_root={SDK} 'platform-tools' 'platforms;android-35' 'build-tools;35.0.0' 'emulator' 'system-images;android-29;default;x86_64'",
         shell=True, text=True, capture_output=True, executable="/bin/bash", timeout=600
@@ -118,6 +126,8 @@ def setup_sdk():
     return "sdk-ready"
 
 def fetch_stock():
+    if os.path.exists(STOCK_APK) and os.path.getsize(STOCK_APK) > 10_000_000:
+        return f"stock-cached:{os.path.getsize(STOCK_APK)}B"
     r = subprocess.run(
         f"{TOOLS}/apkeep -a com.google.android.apps.photos@{TARGET_VER} -d apk-pure "
         f"-o 'acknowledge_dangers=true,arch=x86_64;arm64-v8a' {STOCK}",
@@ -137,12 +147,14 @@ with concurrent.futures.ThreadPoolExecutor(max_workers=2) as ex:
     print(f"  [par] {f_apk.result()}", flush=True)
     print(f"  [par] {f_sdk.result()}", flush=True)
 
-# ─── PHASE 1: Offline tests + Gradle build (with version=1.1.0-rc) ───────────
+# ─── PHASE 1: Offline tests + Gradle build ───────────────────────────────────
 os.chdir(WORK)
 sh("git log -1 --oneline")
 sh("sh tests/security/run.sh && sh tests/fixes/run.sh && sh tests/ultimate/run.sh")
-sh(f"set -o pipefail && ./gradlew --no-daemon --console=plain :patches:buildAndroid generatePatchesList "
-   f"-Pgpr.user=mjyoke1111 -Pgpr.key={TOKEN} 2>&1 | tail -18", mask=TOKEN)
+sh(f"rm -f {WORK}/patches/build/libs/patches-*.mpp")
+ver_flag = f" -Pversion={BUILD_VERSION}" if BUILD_VERSION else ""
+sh(f"set -o pipefail && ./gradlew --no-daemon --console=plain :patches:buildAndroid generatePatchesList"
+   f"{ver_flag} -Pgpr.user=mjyoke1111 -Pgpr.key={TOKEN} 2>&1 | tail -18", mask=TOKEN)
 
 mpps = [p for p in glob.glob(f"{WORK}/patches/build/libs/patches-*.mpp")
         if not p.endswith("-sources.mpp") and not p.endswith("-javadoc.mpp")]
@@ -151,26 +163,29 @@ if not mpps:
 MPP = sorted(mpps)[-1]
 print(f"BUILT_MPP={MPP} ({os.path.getsize(MPP)}B)", flush=True)
 
-# Create AVD + launch emulator IN PARALLEL with verify-bindings & patching!
-avdmanager = f"{SDK}/cmdline-tools/latest/bin/avdmanager"
-sh(f"echo no | {avdmanager} create avd --force -n gphotos_api29 "
-   f"-k 'system-images;android-29;default;x86_64' -d pixel_4 2>&1 | tail -2")
-cfg = os.path.expanduser("~/.android/avd/gphotos_api29.avd/config.ini")
-with open(cfg, "a") as f:
-    f.write("\nhw.ramSize=3072\nhw.cpu.ncore=4\ndisk.dataPartition.size=4096M\n"
-            "hw.keyboard=yes\nhw.gpu.enabled=yes\nhw.gpu.mode=swiftshader_indirect\n")
-
 cli = f"{TOOLS}/morphe-cli"
 with open(cli, "w") as f:
     f.write(f"#!/usr/bin/env bash\nexec {JAVA21}/bin/java -Xms256m -Xmx3072m -jar {TOOLS}/morphe-cli.jar \"$@\"\n")
 os.chmod(cli, 0o755)
 
-sh("pkill -9 -f '[q]emu-system' >/dev/null 2>&1 || true", check=False)
-sh("adb kill-server >/dev/null 2>&1 || true", check=False)
-sh("adb start-server >/dev/null 2>&1 || true", check=False)
-sh(f"nohup {SDK}/emulator/emulator -avd gphotos_api29 -no-window -no-audio -no-boot-anim "
-   f"-no-metrics -accel off -gpu swiftshader_indirect -memory 3072 -cores 4 -no-snapshot-save "
-   f"> {BASE}/emulator.log 2>&1 </dev/null &")
+# Reuse already-booted emulator on warm Colab VMs; otherwise create AVD + boot in parallel with patching.
+already_booted = adb("shell getprop sys.boot_completed", timeout=20).stdout.strip() == "1"
+if not already_booted:
+    avdmanager = f"{SDK}/cmdline-tools/latest/bin/avdmanager"
+    sh(f"echo no | {avdmanager} create avd --force -n gphotos_api29 "
+       f"-k 'system-images;android-29;default;x86_64' -d pixel_4 2>&1 | tail -2")
+    cfg = os.path.expanduser("~/.android/avd/gphotos_api29.avd/config.ini")
+    with open(cfg, "a") as f:
+        f.write("\nhw.ramSize=3072\nhw.cpu.ncore=4\ndisk.dataPartition.size=4096M\n"
+                "hw.keyboard=yes\nhw.gpu.enabled=yes\nhw.gpu.mode=swiftshader_indirect\n")
+    sh("pkill -9 -f '[q]emu-system' >/dev/null 2>&1 || true", check=False)
+    sh("adb kill-server >/dev/null 2>&1 || true", check=False)
+    sh("adb start-server >/dev/null 2>&1 || true", check=False)
+    sh(f"nohup {SDK}/emulator/emulator -avd gphotos_api29 -no-window -no-audio -no-boot-anim "
+       f"-no-metrics -accel off -gpu swiftshader_indirect -memory 3072 -cores 4 -no-snapshot-save "
+       f"> {BASE}/emulator.log 2>&1 </dev/null &")
+else:
+    print("[warm-vm] Reusing already-booted Android 10 emulator!", flush=True)
 
 sh(f"MORPHE_CLI={cli} bash {WORK}/scripts/verify-bindings.sh '{MPP}' '{STOCK_APK}'")
 
@@ -178,8 +193,9 @@ unsigned = f"{APKS}/gphotos-ultimate-{TARGET_VER}-unsigned.apk"
 aligned = f"{APKS}/gphotos-ultimate-{TARGET_VER}-aligned.apk"
 signed = f"{APKS}/gphotos-ultimate-{TARGET_VER}-signed.apk"
 ks = f"{TOOLS}/e2e-debug.keystore"
-sh(f"keytool -genkeypair -v -keystore '{ks}' -storepass android -keypass android -alias e2e "
-   f"-keyalg RSA -keysize 2048 -validity 10000 -dname 'CN=GPhotosUltimateE2E,O=Morphe,C=US'")
+if not os.path.exists(ks):
+    sh(f"keytool -genkeypair -v -keystore '{ks}' -storepass android -keypass android -alias e2e "
+       f"-keyalg RSA -keysize 2048 -validity 10000 -dname 'CN=GPhotosUltimateE2E,O=Morphe,C=US'")
 sh(f"rm -f '{unsigned}' '{aligned}' '{signed}'")
 sh(f"set -o pipefail && {cli} patch -f -p '{MPP}' -e 'GmsCore support' --unsigned -o '{unsigned}' '{STOCK_APK}' 2>&1 | tail -5")
 sh(f"zipalign -f -p 4 '{unsigned}' '{aligned}'")
@@ -258,6 +274,9 @@ make_png(f"{seed_dir}/Screenshot_20260115-091233.png", 256, 256, 360_000)
 make_png(f"{seed_dir}/IMG-20240229-WA0042.jpg", 256, 256, 320_000)
 make_png(f"{seed_dir}/RAW_TEST.dng", 128, 128, 300_000)
 
+# Remove any stale /sdcard/sc.png so screenshots never pollute MediaStore
+adb("shell rm -f /sdcard/sc.png /sdcard/ui.xml", timeout=40)
+adb("shell content delete --uri content://media/external/file --where \"_display_name='sc.png'\"", timeout=40)
 adb("shell mkdir -p /sdcard/Pictures/Camera /sdcard/Pictures/Screenshots '/sdcard/Pictures/WhatsApp Images'", timeout=40)
 seed_targets = [
     (f"{seed_dir}/PXL_20230615_143000.jpg", "/sdcard/Pictures/Camera/PXL_20230615_143000.jpg"),
@@ -267,7 +286,8 @@ seed_targets = [
 ]
 for src, dst in seed_targets:
     adb(f"push '{src}' '{dst}'", check=True, timeout=60)
-    adb(f"shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d 'file://{dst}'", timeout=40)
+    uri_path = urllib.parse.quote(dst, safe="/")
+    adb(f"shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d 'file://{uri_path}'", timeout=40)
 time.sleep(5)
 ms_cnt = adb("shell content query --uri content://media/external/file --projection _display_name:_size", timeout=60).stdout
 print("Seeded MediaStore check:", len(ms_cnt.splitlines()), "rows", flush=True)
@@ -370,9 +390,9 @@ def tap(xy, wait=3.5):
 def shot(name):
     for _ in range(2):
         try:
-            adb("shell rm -f /sdcard/sc.png", timeout=30)
-            if adb("shell screencap -p /sdcard/sc.png", timeout=120).returncode == 0:
-                adb(f"pull /sdcard/sc.png {SHOTS}/{name}", timeout=90)
+            adb("shell rm -f /data/local/tmp/sc.png", timeout=30)
+            if adb("shell screencap -p /data/local/tmp/sc.png", timeout=120).returncode == 0:
+                adb(f"pull /data/local/tmp/sc.png {SHOTS}/{name}", timeout=90)
                 if os.path.exists(f"{SHOTS}/{name}") and os.path.getsize(f"{SHOTS}/{name}") > 1000:
                     print(f"[shot] {name} {os.path.getsize(f'{SHOTS}/{name}')}B", flush=True)
                     return
@@ -470,8 +490,8 @@ ui2 = dump_ui()
 record("Settings chip reflects active Boost", ("Boost" in ui2 or "Full Active" in ui2 or "Boosting now" in ui2), "live chip")
 shot("emu-04-settings-active.png")
 
-# Exercise the exact ACTION_STOP_NOW intent that the notification Stop Boost button fires!
-adb(f"shell am startservice -a app.morphe.extension.FULL_SPEED_STOP_NOW -n {PKG}/app.morphe.extension.shared.patches.network.FullSpeedNetworkService", timeout=60)
+# Exercise the exact ACTION_STOP_NOW broadcast intent that the notification Stop Boost button fires!
+adb(f"shell am broadcast -a app.morphe.extension.FULL_SPEED_STOP_NOW -n {PKG}/app.morphe.extension.shared.patches.network.FullSpeedScheduleReceiver", timeout=60)
 stopped_action, _ = service_fg(False, 16)
 prefs_stopped = adb(f"shell cat /data/data/{PKG}/shared_prefs/morphe_settings.xml", timeout=60).stdout
 record("Notification ACTION_STOP_NOW stops service & clears boost cleanly",
@@ -549,21 +569,35 @@ node, _ = scroll_to("Storage Rescue Planner")
 if node:
     tap(node, 4.5)
     sr = dump_ui()
-    dlg_open = "Storage Rescue" in sr and "Always Dry-Run First" in sr
+    dlg_open = "Storage Rescue" in sr and "Always Dry-Run First" in sr and "Enable Storage Rescue" in sr
     record("Storage Rescue dialog renders dry-run safety & controls", dlg_open, f"dlg={dlg_open}")
     if dlg_open:
-        run_btn = find_node(sr, "Run Dry-Run Plan", exact=True)
+        en_sw = find_node(sr, "Enable Storage Rescue")
+        if en_sw:
+            tap(en_sw, 1.5)
+        run_btn = find_node(dump_ui(), "Run Dry-Run Plan", exact=True)
+        if not run_btn:
+            adb(f"shell input swipe {W//2} {int(H*0.68)} {W//2} {int(H*0.36)} 500", timeout=40)
+            time.sleep(1.5)
+            run_btn = find_node(dump_ui(), "Run Dry-Run Plan", exact=True)
         if run_btn:
             tap(run_btn, 6.0)
+        # Scroll dialog slightly so Dry-Run Estimate card with live numbers fills the viewport cleanly
+        adb(f"shell input swipe {W//2} {int(H*0.66)} {W//2} {int(H*0.34)} 500", timeout=40)
+        time.sleep(1.5)
         sr2 = dump_ui()
-        has_est = ("Dry-Run Estimate" in sr2 or "estimated" in sr2.lower()) and ("reclaimed" not in sr2.lower())
+        has_est = ("Estimated quota savings" in sr2 or "Storage Saver Ladder" in sr2) and ("reclaimed" not in sr2.lower())
         files_after = adb("shell ls /sdcard/Pictures/Camera/PXL_20230615_143000.jpg /sdcard/Pictures/Camera/RAW_TEST.dng", timeout=40).returncode == 0
-        record("Storage Rescue dry-run analyzes real MediaStore with zero mutations", has_est and files_after,
-               f"estimated={has_est} filesIntact={files_after}")
         shot("emu-08-storage-rescue.png")
-        cancel = find_node(sr2, "Cancel", exact=True)
-        if cancel: tap(cancel, 2.5)
-        else: adb("shell input keyevent KEYCODE_BACK", timeout=40); time.sleep(2.5)
+        save_pol = find_node(sr2, "Save Policy", exact=True)
+        if save_pol:
+            tap(save_pol, 2.5)
+        else:
+            adb("shell input keyevent KEYCODE_BACK", timeout=40); time.sleep(2.5)
+        prefs_sr = adb(f"shell cat /data/data/{PKG}/shared_prefs/morphe_settings.xml", timeout=60).stdout
+        sr_saved = 'name="morphe_storage_rescue_enabled" value="true"' in prefs_sr
+        record("Storage Rescue dry-run analyzes real MediaStore with zero mutations", has_est and files_after and sr_saved,
+               f"estimated={has_est} filesIntact={files_after} enabledSaved={sr_saved}")
     else:
         record("Storage Rescue dry-run analyzes real MediaStore with zero mutations", False, "dialog closed")
 else:
@@ -599,23 +633,35 @@ else:
 print("\n--- 21/22: Library Power v1 Smart Views, Date-Drift & v1 Manifest Export ---", flush=True)
 node, _ = scroll_to("Smart Views & Date Audit")
 if node:
-    tap(node, 6.0)
+    tap(node, 4.5)
+    lp_off = dump_ui()
+    off_gated = "Off — stock Google Photos library" in lp_off and "Enable Library Power" in lp_off
+    en_lp = find_node(lp_off, "Enable Library Power")
+    if en_lp:
+        tap(en_lp, 6.0)
     lp = dump_ui()
     dlg_open = "Library Power" in lp and ("Smart Library Views" in lp or "Date-Restore Preview" in lp)
-    has_drift = ("PXL_20230615_143000" in lp or "IMG-20240229-WA0042" in lp or "Date-Restore Preview" in lp)
-    record("Library Power scans real MediaStore & detects date drift", dlg_open and has_drift,
-           f"dlg={dlg_open} drift={has_drift}")
+    has_wa = "Messaging Media (WhatsApp/Telegram): 1" in lp or "IMG-20240229-WA0042" in lp
+    has_drift = ("PXL_20230615_143000" in lp or "IMG-20240229-WA0042" in lp) and "Date-Restore Preview" in lp
+    record("Library Power scans real MediaStore & detects date drift", off_gated and dlg_open and has_wa and has_drift,
+           f"offGated={off_gated} dlg={dlg_open} wa={has_wa} drift={has_drift}")
     shot("emu-09-library-power.png")
     if dlg_open:
         exp_btn = find_node(lp, "Export Manifest", exact=True)
+        for _ in range(3):
+            if exp_btn:
+                break
+            adb(f"shell input swipe {W//2} {int(H*0.66)} {W//2} {int(H*0.32)} 550", timeout=40)
+            time.sleep(1.5)
+            exp_btn = find_node(dump_ui(), "Export Manifest", exact=True)
         if exp_btn:
-            tap(exp_btn, 4.0)
+            tap(exp_btn, 4.5)
         exp_files = adb(f"shell ls /data/data/{PKG}/files/morphe_exports/", timeout=60).stdout.strip()
         manifest_ok = False
         if "library_manifest_" in exp_files:
             fname = [x for x in exp_files.split() if x.startswith("library_manifest_")][-1]
             mtxt = adb(f"shell cat /data/data/{PKG}/files/morphe_exports/{fname}", timeout=60).stdout
-            manifest_ok = '"manifest_version": 1' in mtxt and '"generator": "GPhotos Ultimate"' in mtxt
+            manifest_ok = '"manifest_version": 1' in mtxt and '"generator": "GPhotos Ultimate"' in mtxt and "IMG-20240229-WA0042.jpg" in mtxt
         record("Library Power exports valid manifest_version 1 JSON", manifest_ok, exp_files[:70])
         cancel = find_node(dump_ui(), "Cancel", exact=True)
         if cancel: tap(cancel, 2.5)

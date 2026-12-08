@@ -42,12 +42,13 @@ public final class StorageRescueScreen {
     }
 
     public static void showRescueDialog(Activity activity, Theme theme, Runnable onUpdated) {
-        if (activity == null || activity.isFinishing()) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
             return;
         }
         Theme activeTheme = theme != null ? theme : Theme.get(activity);
         float density = activity.getResources().getDisplayMetrics().density;
 
+        final boolean[] enabled = { StorageRescueManager.isEnabled(activity) };
         final int[] keepDays = { StorageRescueManager.getKeepRecentDays(activity) };
         final boolean[] skipRawHeic = { StorageRescueManager.isSkipRawHeicMotion(activity) };
         final boolean[] skipVideos = { StorageRescueManager.isSkipVideos(activity) };
@@ -104,6 +105,13 @@ public final class StorageRescueScreen {
         tvBannerSub.setLayoutParams(bsLp);
         banner.addView(tvBannerSub);
         layout.addView(banner);
+
+        // 1b. Stock-first master switch
+        Switch swEnable = addSwitchRow(activity, layout, density, activeTheme,
+                "Enable Storage Rescue",
+                "Opt-in dry-run quota & verified space planner (default OFF)",
+                enabled[0]);
+        swEnable.setOnCheckedChangeListener((b, checked) -> enabled[0] = checked);
 
         // 2. Keep-recent-originals chip selector
         TextView tvKeepTitle = new TextView(activity);
@@ -187,48 +195,13 @@ public final class StorageRescueScreen {
                 skipVideos[0]);
         swSkipVideos.setOnCheckedChangeListener((b, checked) -> skipVideos[0] = checked);
 
-        // 4. Live result card
-        LinearLayout resultCard = new LinearLayout(activity);
-        resultCard.setOrientation(LinearLayout.VERTICAL);
-        int rcPad = (int) (13 * density);
-        resultCard.setPadding(rcPad, rcPad, rcPad, rcPad);
-        GradientDrawable rcBg = new GradientDrawable();
-        rcBg.setCornerRadius(12 * density);
-        rcBg.setColor(activeTheme.surfaceContainer);
-        rcBg.setStroke((int) (1 * density), activeTheme.isDark ? 0x22FFFFFF : 0x16000000);
-        resultCard.setBackground(rcBg);
-        LinearLayout.LayoutParams rcLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        rcLp.setMargins(0, (int) (8 * density), 0, (int) (10 * density));
-        resultCard.setLayoutParams(rcLp);
-
-        TextView tvResultTitle = new TextView(activity);
-        tvResultTitle.setText("Dry-Run Estimate");
-        tvResultTitle.setTextSize(14f);
-        tvResultTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        tvResultTitle.setTextColor(activeTheme.primary);
-        resultCard.addView(tvResultTitle);
-
-        TextView tvResultBody = new TextView(activity);
-        tvResultBody.setText("Tap 'Run Dry-Run Plan' below to scan real local media & read-only Photos SQLite");
-        tvResultBody.setTextSize(12.2f);
-        tvResultBody.setTextColor(activeTheme.textPrimary);
-        tvResultBody.setLineSpacing(0, 1.25f);
-        LinearLayout.LayoutParams rbLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        rbLp.setMargins(0, (int) (6 * density), 0, 0);
-        tvResultBody.setLayoutParams(rbLp);
-        resultCard.addView(tvResultBody);
-
-        layout.addView(resultCard);
-
-        // 5. Action pill buttons ("Run Dry-Run Plan" + "Copy Report")
+        // 4. Action pill buttons ("Run Dry-Run Plan" + "Copy Report") — placed above result card so always visible
         LinearLayout pillRow = new LinearLayout(activity);
         pillRow.setOrientation(LinearLayout.HORIZONTAL);
         pillRow.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams prLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        prLp.setMargins(0, 0, 0, (int) (4 * density));
+        prLp.setMargins(0, (int) (8 * density), 0, (int) (10 * density));
         pillRow.setLayoutParams(prLp);
 
         TextView btnRun = createPillButton(activity, density, activeTheme, "Run Dry-Run Plan", true);
@@ -246,15 +219,47 @@ public final class StorageRescueScreen {
         pillRow.addView(btnCopy);
         layout.addView(pillRow);
 
+        // 5. Live result card
+        LinearLayout resultCard = new LinearLayout(activity);
+        resultCard.setOrientation(LinearLayout.VERTICAL);
+        int rcPad = (int) (13 * density);
+        resultCard.setPadding(rcPad, rcPad, rcPad, rcPad);
+        GradientDrawable rcBg = new GradientDrawable();
+        rcBg.setCornerRadius(12 * density);
+        rcBg.setColor(activeTheme.surfaceContainer);
+        rcBg.setStroke((int) (1 * density), activeTheme.isDark ? 0x22FFFFFF : 0x16000000);
+        resultCard.setBackground(rcBg);
+        LinearLayout.LayoutParams rcLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rcLp.setMargins(0, 0, 0, (int) (4 * density));
+        resultCard.setLayoutParams(rcLp);
+
+        TextView tvResultTitle = new TextView(activity);
+        tvResultTitle.setText("Dry-Run Estimate");
+        tvResultTitle.setTextSize(14f);
+        tvResultTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        tvResultTitle.setTextColor(activeTheme.primary);
+        resultCard.addView(tvResultTitle);
+
+        TextView tvResultBody = new TextView(activity);
+        tvResultBody.setText("Tap 'Run Dry-Run Plan' above to scan real local media & read-only Photos SQLite");
+        tvResultBody.setTextSize(12.2f);
+        tvResultBody.setTextColor(activeTheme.textPrimary);
+        tvResultBody.setLineSpacing(0, 1.25f);
+        LinearLayout.LayoutParams rbLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rbLp.setMargins(0, (int) (6 * density), 0, 0);
+        tvResultBody.setLayoutParams(rbLp);
+        resultCard.addView(tvResultBody);
+
+        layout.addView(resultCard);
+
         Runnable startDryRun = () -> {
             if (!scanning.compareAndSet(false, true)) {
                 return;
             }
-            StorageRescueManager.applyPolicy(activity, keepDays[0], skipRawHeic[0], skipVideos[0]);
-            if (onUpdated != null) {
-                onUpdated.run();
-            }
-            StorageRescuePlanner.Policy snapshotPolicy = StorageRescueManager.getPolicy(activity);
+            StorageRescuePlanner.Policy snapshotPolicy = new StorageRescuePlanner.Policy(
+                    keepDays[0], skipRawHeic[0], skipVideos[0], StorageRescuePlanner.DEFAULT_MIN_SIZE_BYTES);
 
             btnRun.setEnabled(false);
             btnRun.setAlpha(0.6f);
@@ -264,33 +269,48 @@ public final class StorageRescueScreen {
                     + " largest items) and read-only Photos SQLite...\nZero files are modified or deleted.");
 
             final Context appContext = activity.getApplicationContext();
-            executor.execute(() -> {
-                StorageRescuePlanner.Plan plan = StorageRescueManager.analyzeDeviceDryRun(appContext);
-                String dbSource = StorageRescueManager.getLastScannedDbName();
-                String cardText = formatLiveCardText(plan, dbSource);
-
-                mainHandler.post(() -> {
-                    scanning.set(false);
-                    if (activity.isFinishing() || activity.isDestroyed()) {
-                        return;
+            try {
+                executor.execute(() -> {
+                    StorageRescueManager.DeviceScanResult scanResult = null;
+                    String errorMsg = null;
+                    try {
+                        scanResult = StorageRescueManager.analyzeDeviceDryRunDetailed(appContext, snapshotPolicy);
+                    } catch (Throwable t) {
+                        errorMsg = t.getMessage() != null ? t.getMessage() : t.getClass().getSimpleName();
+                    } finally {
+                        final StorageRescueManager.DeviceScanResult finalRes = scanResult;
+                        final String finalErr = errorMsg;
+                        mainHandler.post(() -> {
+                            scanning.set(false);
+                            if (activity.isFinishing() || activity.isDestroyed()) {
+                                return;
+                            }
+                            if (dialogRef[0] == null || !dialogRef[0].isShowing()) {
+                                return;
+                            }
+                            btnRun.setEnabled(true);
+                            btnRun.setAlpha(1.0f);
+                            btnRun.setText("Run Dry-Run Plan");
+                            if (finalRes != null && finalRes.plan != null) {
+                                latestPlan[0] = finalRes.plan;
+                                latestPolicy[0] = snapshotPolicy;
+                                tvResultTitle.setText("Dry-Run Estimate (zero files modified)");
+                                tvResultBody.setText(formatLiveCardText(finalRes.plan, finalRes.dbSource));
+                                btnCopy.setEnabled(true);
+                                btnCopy.setAlpha(1.0f);
+                            } else {
+                                tvResultTitle.setText("Dry-Run Estimate (Unavailable)");
+                                tvResultBody.setText("Scan interrupted or unavailable: " + (finalErr != null ? finalErr : "no result"));
+                            }
+                        });
                     }
-                    if (dialogRef[0] == null || !dialogRef[0].isShowing()) {
-                        return;
-                    }
-                    latestPlan[0] = plan;
-                    latestPolicy[0] = snapshotPolicy;
-
-                    tvResultTitle.setText("Dry-Run Estimate (zero files modified)");
-                    tvResultBody.setText(cardText);
-
-                    btnRun.setEnabled(true);
-                    btnRun.setAlpha(1.0f);
-                    btnRun.setText("Run Dry-Run Plan");
-
-                    btnCopy.setEnabled(true);
-                    btnCopy.setAlpha(1.0f);
                 });
-            });
+            } catch (Throwable rejected) {
+                scanning.set(false);
+                btnRun.setEnabled(true);
+                btnRun.setAlpha(1.0f);
+                btnRun.setText("Run Dry-Run Plan");
+            }
         };
 
         btnRun.setOnClickListener(v -> startDryRun.run());
@@ -319,9 +339,11 @@ public final class StorageRescueScreen {
                 scroll,
                 "Save Policy",
                 () -> {
-                    StorageRescueManager.applyPolicy(activity, keepDays[0], skipRawHeic[0], skipVideos[0]);
+                    StorageRescueManager.applyConfig(activity, enabled[0], keepDays[0], skipRawHeic[0], skipVideos[0]);
                     Toast.makeText(activity,
-                            "Storage Rescue policy saved • Keep " + StorageRescuePlanner.formatKeepDays(keepDays[0]),
+                            enabled[0]
+                                    ? "Storage Rescue enabled • Keep " + StorageRescuePlanner.formatKeepDays(keepDays[0])
+                                    : "Storage Rescue: OFF (stock storage behavior)",
                             Toast.LENGTH_SHORT).show();
                     if (onUpdated != null) {
                         onUpdated.run();

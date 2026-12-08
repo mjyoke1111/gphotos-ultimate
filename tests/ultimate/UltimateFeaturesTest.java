@@ -246,6 +246,51 @@ public final class UltimateFeaturesTest {
         check(settingsScreen.contains("Smart Views & Date Audit"), "MorpheSettingsScreen must expose Library Power");
         check(settingsScreen.contains("setHorizontalFadingEdgeEnabled(true)"),
                 "MorpheSettingsScreen overview chips row must enable smooth horizontal fading edge");
+        check(settingsScreen.contains("setOnApplyWindowInsetsListener"),
+                "MorpheSettingsScreen must handle system nav-bar insets cleanly across Android 6-16");
+
+        // Android 15-16 FGS timeout, Stop Boost broadcast routing, & action validation invariants
+        check(netService.contains("public void onTimeout(int startId, int fgsType)")
+                        && !netService.contains("stopSelf(startId)"),
+                "FullSpeedNetworkService.onTimeout must call unconditional stopSelf() on Android 15-16");
+        check(netService.contains("PendingIntent.getBroadcast(this, STOP_ACTION_REQUEST_CODE"),
+                "Stop Boost notification action must route via non-exported broadcast receiver");
+
+        String schedReceiver = Files.readString(
+                repoDir.resolve("extensions/shared/library/src/main/java/app/morphe/extension/shared/patches/network/FullSpeedScheduleReceiver.java"),
+                StandardCharsets.UTF_8);
+        check(schedReceiver.contains("ACTION_STOP_NOW.equals(action)")
+                        && schedReceiver.contains("ACTION_SCHEDULE_TICK.equals(action)")
+                        && schedReceiver.contains("ACTION_TIMED_EXPIRE.equals(action)"),
+                "FullSpeedScheduleReceiver must explicitly validate allowed intent actions");
+
+        check(netManager.contains("if (timedUntilMs > 0L && !FullSpeedSchedule.isTimedBoostActive(System.currentTimeMillis(), timedUntilMs))"),
+                "FullSpeedNetworkManager.isEnabled must return false after timed boost expiry");
+
+        // Clipboard import DoS / URI safety invariants
+        String snapScreen = Files.readString(
+                repoDir.resolve("extensions/shared/library/src/main/java/app/morphe/extension/shared/patches/developer/FlagSnapshotScreen.java"),
+                StandardCharsets.UTF_8);
+        check(!snapScreen.contains("coerceToText"),
+                "FlagSnapshotScreen must not synchronously coerce external content:// clipboard URIs");
+
+        check(snapManager.contains("MAX_SNAPSHOT_BYTES") && snapManager.contains("sanitizeLabel"),
+                "FlagSnapshotManager must enforce UTF-8 byte cap and label sanitization");
+
+        // Storage Rescue master enable & Library Power FUSE / stock-first invariants
+        String rescueScreen = Files.readString(
+                repoDir.resolve("extensions/shared/library/src/main/java/app/morphe/extension/shared/patches/storage/StorageRescueScreen.java"),
+                StandardCharsets.UTF_8);
+        check(rescueScreen.contains("Enable Storage Rescue") && rescueScreen.contains("applyConfig("),
+                "StorageRescueScreen must expose stock-first master toggle persisted via applyConfig");
+
+        String libraryScreen = Files.readString(
+                repoDir.resolve("extensions/shared/library/src/main/java/app/morphe/extension/shared/patches/library/LibraryPowerScreen.java"),
+                StandardCharsets.UTF_8);
+        check(libraryScreen.contains("if (initiallyEnabled)") && libraryScreen.contains("executor.shutdownNow()"),
+                "LibraryPowerScreen must gate scans on master toggle and cancel on dismiss");
+        check(libraryManager.contains("sidecarDirCache") && libraryManager.contains("buildReadOnlyCloudIndex(appContext, scanned)"),
+                "LibraryPowerManager must cache .json dir listings and filter SQLite cloud index against local items");
     }
 
     private static void testTimedBoostHelpers() {
@@ -286,12 +331,17 @@ public final class UltimateFeaturesTest {
         check(!StorageRescuePlanner.isProtectedByRecentFloor(now - 40 * day, now, 30), "40d old eligible under 30d floor");
         check(StorageRescuePlanner.isProtectedByRecentFloor(now - 500 * day, now, StorageRescuePlanner.KEEP_FOREVER), "Forever protects all");
         check(!StorageRescuePlanner.isProtectedByRecentFloor(now - 1000L, now, 0), "0d protects none");
+        check(StorageRescuePlanner.isProtectedByRecentFloor(0L, now, 30), "unknown capture time fails closed under active recency floor");
 
         long jpgSaved = StorageRescuePlanner.estimateSavedBytes("a.jpg", "image/jpeg", 10_000_000L);
         check(jpgSaved == 5_800_000L, "JPEG 0.42 ratio estimates 58% saved");
         long vidSaved = StorageRescuePlanner.estimateSavedBytes("v.mp4", "video/mp4", 100_000_000L);
         check(vidSaved == 45_000_000L, "Video 0.55 ratio estimates 45% saved");
-        check(StorageRescuePlanner.estimateSavedBytes("raw.dng", "image/x-adobe-dng", 25_000_000L) == 0L, "RAW estimates 0 saved");
+        check(StorageRescuePlanner.estimateSavedBytes("raw.dng", "image/x-adobe-dng", 25_000_000L) == 0L, "RAW estimates 0 saved by default");
+        check(StorageRescuePlanner.estimateSavedBytes("raw.dng", "image/x-adobe-dng", 20_000_000L, false) == 15_000_000L,
+                "RAW estimates 75% saved when skipRawHeicMotion=false");
+        check(StorageRescuePlanner.estimateSavedBytes("MVIMG_20250101_120000.jpg", "image/jpeg", 10_000_000L, false) == 5_800_000L,
+                "Motion Photo estimates JPEG savings when skipRawHeicMotion=false");
 
         List<StorageRescuePlanner.MediaItem> items = Arrays.asList(
                 new StorageRescuePlanner.MediaItem("PXL_old_verified.jpg", "image/jpeg", 8_000_000L, now - 60 * day, true, "Camera"),
@@ -316,8 +366,25 @@ public final class UltimateFeaturesTest {
         check(!plan.largestCandidates.isEmpty() && "VID_4k.mp4".equals(plan.largestCandidates.get(0).filename),
                 "largest candidate sorted first");
 
-        StorageRescuePlanner.Plan noVid = StorageRescuePlanner.buildDryRunPlan(items, new StorageRescuePlanner.Policy(30, true, true), now);
+        StorageRescuePlanner.Policy noVidPol = new StorageRescuePlanner.Policy(30, true, true);
+        StorageRescuePlanner.Plan noVid = StorageRescuePlanner.buildDryRunPlan(items, noVidPol, now);
         check(noVid.skippedVideoCount == 1 && noVid.reencodeCandidateCount == 3, "skipVideos excludes video candidate");
+        String noVidReport = StorageRescuePlanner.formatPlanReport(noVid, noVidPol);
+        check(!noVidReport.contains("VID_4k.mp4 — 114.4 MB [Camera] (cloud-verified, ~"),
+                "skipVideos report must NOT print estimated saved on skipped video");
+
+        StorageRescuePlanner.Plan includeRaw = StorageRescuePlanner.buildDryRunPlan(items, new StorageRescuePlanner.Policy(30, false, false), now);
+        check(includeRaw.skippedRawHeicMotionCount == 0 && includeRaw.reencodeCandidateCount == 5,
+                "skipRawHeicMotion=false includes RAW item as reencode candidate");
+
+        // Control-character round-trip check for FlagSnapshotCodec
+        java.util.Map<String, Object> ctrlFlags = new java.util.LinkedHashMap<>();
+        ctrlFlags.put("45763041", "a\bb\fc\u0007d");
+        String ctrlJson = FlagSnapshotCodec.encode("Ctrl\tLabel", 1_750_000_000_000L, ctrlFlags);
+        check(!ctrlJson.contains("\u0007") && ctrlJson.contains("\\u0007"), "FlagSnapshotCodec escapes ASCII control chars");
+        FlagSnapshotCodec.Snapshot ctrlDecoded = FlagSnapshotCodec.decode(ctrlJson);
+        check(ctrlDecoded != null && "a\bb\fc\u0007d".equals(ctrlDecoded.flags.get("45763041")),
+                "FlagSnapshotCodec round-trips escaped control characters");
 
         String report = StorageRescuePlanner.formatPlanReport(plan, pol);
         check(report.contains("Dry-Run Estimate (zero files modified)"), "report must declare dry-run zero-modification");

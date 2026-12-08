@@ -170,12 +170,13 @@ public final class FullSpeedNetworkService extends Service {
      * Android 15+ (API 35) {@code dataSync} foreground service 6-hour OS timeout callback:
      * stop gracefully and re-arm schedule boundary alarm instead of tripping {@code RemoteServiceException}.
      */
+    @Override
     public void onTimeout(int startId, int fgsType) {
         Logger.printInfo(() -> "FullSpeedNetworkService: OS dataSync timeout reached, entering standby");
         if (FullSpeedNetworkManager.isEnabled(this) && FullSpeedNetworkManager.isScheduleEnabled(this)) {
             FullSpeedNetworkManager.scheduleNextTransitionAlarm(getApplicationContext());
         }
-        stopSelf(startId);
+        stopSelf();
     }
 
     @Override
@@ -411,21 +412,16 @@ public final class FullSpeedNetworkService extends Service {
         } catch (Throwable ignored) {}
 
         try {
-            Intent stopIntent = new Intent(this, FullSpeedNetworkService.class);
+            Intent stopIntent = new Intent(this, FullSpeedScheduleReceiver.class);
             stopIntent.setAction(FullSpeedNetworkManager.ACTION_STOP_NOW);
-            int stopFlags = PendingIntent.FLAG_UPDATE_CURRENT
-                    | (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? PendingIntent.FLAG_IMMUTABLE : 0);
-            PendingIntent stopPi = PendingIntent.getService(this, STOP_ACTION_REQUEST_CODE, stopIntent, stopFlags);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                Notification.Action stopAction = new Notification.Action.Builder(
-                        Icon.createWithResource("android", android.R.drawable.ic_menu_close_clear_cancel),
-                        "Stop Boost",
-                        stopPi
-                ).build();
-                builder.addAction(stopAction);
-            } else {
-                builder.addAction(android.R.drawable.ic_menu_close_clear_cancel, "Stop Boost", stopPi);
-            }
+            int stopFlags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
+            PendingIntent stopPi = PendingIntent.getBroadcast(this, STOP_ACTION_REQUEST_CODE, stopIntent, stopFlags);
+            Notification.Action stopAction = new Notification.Action.Builder(
+                    Icon.createWithResource("android", android.R.drawable.ic_menu_close_clear_cancel),
+                    "Stop Boost",
+                    stopPi
+            ).build();
+            builder.addAction(stopAction);
         } catch (Throwable ignored) {}
 
         return builder.build();

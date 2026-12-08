@@ -37,6 +37,16 @@ public final class StorageRescueManager {
     private static final long SECONDS_TIMESTAMP_THRESHOLD = 10_000_000_000L;
     private static volatile String sLastScannedDbName = "None detected";
 
+    public static final class DeviceScanResult {
+        public final StorageRescuePlanner.Plan plan;
+        public final String dbSource;
+
+        public DeviceScanResult(StorageRescuePlanner.Plan plan, String dbSource) {
+            this.plan = plan;
+            this.dbSource = dbSource != null ? dbSource : "None detected";
+        }
+    }
+
     private StorageRescueManager() {
     }
 
@@ -141,10 +151,17 @@ public final class StorageRescueManager {
      * cloud backup status truthfully, and returns a dry-run {@link StorageRescuePlanner.Plan}.
      */
     public static StorageRescuePlanner.Plan analyzeDeviceDryRun(Context context) {
-        return analyzeDeviceDryRun(context, getPolicy(context));
+        return analyzeDeviceDryRunDetailed(context, getPolicy(context)).plan;
     }
 
     public static StorageRescuePlanner.Plan analyzeDeviceDryRun(
+            Context context,
+            StorageRescuePlanner.Policy policy
+    ) {
+        return analyzeDeviceDryRunDetailed(context, policy).plan;
+    }
+
+    public static DeviceScanResult analyzeDeviceDryRunDetailed(
             Context context,
             StorageRescuePlanner.Policy policy
     ) {
@@ -152,16 +169,18 @@ public final class StorageRescueManager {
         long nowMs = System.currentTimeMillis();
         if (context == null) {
             sLastScannedDbName = "None detected";
-            return StorageRescuePlanner.buildDryRunPlan(null, activePolicy, nowMs);
+            return new DeviceScanResult(StorageRescuePlanner.buildDryRunPlan(null, activePolicy, nowMs), "None detected");
         }
 
         List<ScannedLocalItem> scanned = scanMediaStore(context);
         if (scanned.isEmpty()) {
-            sLastScannedDbName = detectPhotosDbName(context);
-            return StorageRescuePlanner.buildDryRunPlan(null, activePolicy, nowMs);
+            String dbName = detectPhotosDbName(context);
+            sLastScannedDbName = dbName;
+            return new DeviceScanResult(StorageRescuePlanner.buildDryRunPlan(null, activePolicy, nowMs), dbName);
         }
 
         VerifiedCloudIndex cloudIndex = loadReadOnlyCloudIndex(context, scanned);
+        sLastScannedDbName = cloudIndex.primaryDb;
         List<StorageRescuePlanner.MediaItem> items = new ArrayList<>(scanned.size());
         for (int i = 0; i < scanned.size(); i++) {
             ScannedLocalItem raw = scanned.get(i);
@@ -176,7 +195,7 @@ public final class StorageRescueManager {
             ));
         }
 
-        return StorageRescuePlanner.buildDryRunPlan(items, activePolicy, nowMs);
+        return new DeviceScanResult(StorageRescuePlanner.buildDryRunPlan(items, activePolicy, nowMs), cloudIndex.primaryDb);
     }
 
     private static final class ScannedLocalItem {
@@ -233,6 +252,8 @@ public final class StorageRescueManager {
         final Set<String> verifiedPaths = new HashSet<>();
         final Set<String> verifiedNameSizes = new HashSet<>();
         final Set<String> verifiedNamesFallback = new HashSet<>();
+        String primaryDb = "None detected";
+        int primaryDbRows = -1;
 
         boolean isVerified(ScannedLocalItem item) {
             if (!item.primaryUriKey.isEmpty() && verifiedUriKeys.contains(item.primaryUriKey)) {
@@ -311,12 +332,18 @@ public final class StorageRescueManager {
             int dataCol = cursor.getColumnIndex(MediaStore.Files.FileColumns.DATA);
 
             while (cursor.moveToNext() && results.size() < MAX_SCAN_ITEMS) {
+                if (Thread.currentThread().isInterrupted()) {
+                    break;
+                }
                 long id = idCol >= 0 ? cursor.getLong(idCol) : -1L;
                 int mediaType = typeCol >= 0 ? cursor.getInt(typeCol) : MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE;
                 String dataPath = dataCol >= 0 ? cursor.getString(dataCol) : null;
                 String displayName = nameCol >= 0 ? cursor.getString(nameCol) : null;
                 if ((displayName == null || displayName.trim().isEmpty()) && dataPath != null && !dataPath.isEmpty()) {
                     displayName = new File(dataPath).getName();
+                }
+                if (displayName != null && (displayName.startsWith(".trashed-") || displayName.startsWith(".pending-"))) {
+                    continue;
                 }
                 String mimeType = mimeCol >= 0 ? cursor.getString(mimeCol) : null;
                 long sizeBytes = sizeCol >= 0 ? cursor.getLong(sizeCol) : 0L;
@@ -418,7 +445,7 @@ public final class StorageRescueManager {
                         continue;
                     }
 
-                    sLastScannedDbName = dbName;
+                    int dbRows = 0;
 
                     String uriExpr = localCols.contains("content_uri") ? "lm.content_uri" : "NULL";
                     String pathExpr = "NULL";
@@ -467,6 +494,10 @@ public final class StorageRescueManager {
                             continue;
                         }
                         while (c.moveToNext()) {
+                            if (Thread.currentThread().isInterrupted()) {
+                                break;
+                            }
+                            dbRows++;
                             String contentUri = c.isNull(0) ? null : c.getString(0);
                             String filepath = c.isNull(1) ? null : c.getString(1);
                             String filename = c.isNull(2) ? null : c.getString(2);
@@ -506,6 +537,10 @@ public final class StorageRescueManager {
                                 }
                             }
                         }
+                    }
+                    if (dbRows > index.primaryDbRows || "None detected".equals(index.primaryDb)) {
+                        index.primaryDbRows = dbRows;
+                        index.primaryDb = dbName;
                     }
                 } catch (Throwable ignored) {
                 } finally {

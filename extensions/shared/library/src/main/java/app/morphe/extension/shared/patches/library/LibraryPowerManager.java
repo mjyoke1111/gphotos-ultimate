@@ -15,9 +15,11 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 import app.morphe.extension.shared.Logger;
@@ -46,6 +48,8 @@ public final class LibraryPowerManager {
     private static final int MAX_CLOUD_INDEX_ROWS = 150_000;
     private static final int MAX_EXPORT_FILES = 10;
     private static final long MAX_SIDECAR_BYTES = 64L * 1024L;
+    private static final long SECONDS_TIMESTAMP_THRESHOLD = 10_000_000_000L;
+    private static final long TEMP_PRUNE_AGE_MS = 60_000L;
 
     private LibraryPowerManager() {
     }
@@ -75,31 +79,54 @@ public final class LibraryPowerManager {
         }
     }
 
+    private static final class RawLocalItem {
+        final long mediaId;
+        final String filename;
+        final String lowerFilename;
+        final String bucket;
+        final String mime;
+        final long sizeBytes;
+        final long dateTakenMs;
+        final String dataPath;
+        final String normalizedPath;
+        final String nameSizeKey;
+
+        RawLocalItem(long mediaId, String filename, String bucket, String mime,
+                     long sizeBytes, long dateTakenMs, String dataPath) {
+            this.mediaId = mediaId;
+            this.filename = filename != null ? filename : "";
+            this.lowerFilename = this.filename.trim().toLowerCase(Locale.US);
+            this.bucket = bucket != null ? bucket : "";
+            this.mime = mime != null ? mime : "";
+            this.sizeBytes = Math.max(0L, sizeBytes);
+            this.dateTakenMs = Math.max(0L, dateTakenMs);
+            this.dataPath = dataPath != null ? dataPath : "";
+            this.normalizedPath = normalizePath(this.dataPath);
+            this.nameSizeKey = (!this.lowerFilename.isEmpty() && this.sizeBytes > 0L)
+                    ? (this.lowerFilename + "|" + this.sizeBytes)
+                    : "";
+        }
+    }
+
     private static final class CloudBackupIndex {
         final Set<Long> backedUpMediaIds = new HashSet<>();
         final Set<String> backedUpPaths = new HashSet<>();
         final Set<String> backedUpNameSizes = new HashSet<>();
         final Set<String> backedUpNamesFallback = new HashSet<>();
         String primaryDb = "Unavailable";
-        int primaryDbRows = 0;
+        int primaryDbRows = -1;
 
-        boolean isBackedUp(long mediaStoreId, String dataPath, String filename, long sizeBytes) {
-            if (mediaStoreId > 0L && backedUpMediaIds.contains(mediaStoreId)) {
+        boolean isBackedUp(RawLocalItem item) {
+            if (item.mediaId > 0L && backedUpMediaIds.contains(item.mediaId)) {
                 return true;
             }
-            if (dataPath != null && !dataPath.isEmpty() && backedUpPaths.contains(dataPath)) {
+            if (!item.normalizedPath.isEmpty() && backedUpPaths.contains(item.normalizedPath)) {
                 return true;
             }
-            if (filename != null && !filename.isEmpty()) {
-                String lower = filename.toLowerCase(Locale.US);
-                if (sizeBytes > 0L && backedUpNameSizes.contains(lower + "|" + sizeBytes)) {
-                    return true;
-                }
-                if (backedUpNamesFallback.contains(lower)) {
-                    return true;
-                }
+            if (!item.nameSizeKey.isEmpty() && backedUpNameSizes.contains(item.nameSizeKey)) {
+                return true;
             }
-            return false;
+            return !item.lowerFilename.isEmpty() && backedUpNamesFallback.contains(item.lowerFilename);
         }
     }
 
@@ -136,17 +163,15 @@ public final class LibraryPowerManager {
         }
 
         Context appContext = context.getApplicationContext();
-        CloudBackupIndex cloudIndex = buildReadOnlyCloudIndex(appContext);
-
-        List<LibraryDateParser.MediaRecord> records = new ArrayList<>();
+        List<RawLocalItem> scanned = new ArrayList<>();
         boolean truncated = false;
         String warning = null;
 
         try {
             ContentResolver resolver = appContext.getContentResolver();
             Uri uri = MediaStore.Files.getContentUri("external");
-            // Use API-1/API-11 column constants so query remains 100% minSdk 23 safe.
-            String[] projection = new String[]{
+            // Use API-1/API-11 column constants with fallback projection if a vendor ROM rejects DATE_TAKEN.
+            String[] fullProjection = new String[]{
                     MediaStore.Files.FileColumns._ID,
                     MediaStore.Files.FileColumns.DISPLAY_NAME,
                     MediaStore.Images.Media.BUCKET_DISPLAY_NAME,
@@ -155,11 +180,25 @@ public final class LibraryPowerManager {
                     MediaStore.Images.Media.DATE_TAKEN,
                     MediaStore.Files.FileColumns.DATA
             };
+            String[] fallbackProjection = new String[]{
+                    MediaStore.Files.FileColumns._ID,
+                    MediaStore.Files.FileColumns.DISPLAY_NAME,
+                    MediaStore.Images.Media.BUCKET_DISPLAY_NAME,
+                    MediaStore.Files.FileColumns.MIME_TYPE,
+                    MediaStore.Files.FileColumns.SIZE,
+                    MediaStore.Files.FileColumns.DATA
+            };
             String selection = "(" + MediaStore.Files.FileColumns.MEDIA_TYPE + "=" + MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE
                     + " OR " + MediaStore.Files.FileColumns.MEDIA_TYPE + "=" + MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO + ")";
             String sortOrder = MediaStore.Files.FileColumns.DATE_ADDED + " DESC";
 
-            try (Cursor cursor = resolver.query(uri, projection, selection, null, sortOrder)) {
+            Cursor cursor = null;
+            try {
+                try {
+                    cursor = resolver.query(uri, fullProjection, selection, null, sortOrder);
+                } catch (IllegalArgumentException e) {
+                    cursor = resolver.query(uri, fallbackProjection, selection, null, sortOrder);
+                }
                 if (cursor == null) {
                     warning = "MediaStore query returned no cursor (storage permission may be restricted)";
                 } else {
@@ -172,7 +211,10 @@ public final class LibraryPowerManager {
                     int dataCol = cursor.getColumnIndex(MediaStore.Files.FileColumns.DATA);
 
                     while (cursor.moveToNext()) {
-                        if (records.size() >= MAX_SCAN_ITEMS) {
+                        if (Thread.currentThread().isInterrupted()) {
+                            break;
+                        }
+                        if (scanned.size() >= MAX_SCAN_ITEMS) {
                             truncated = true;
                             break;
                         }
@@ -186,7 +228,6 @@ public final class LibraryPowerManager {
                         if (filename == null) {
                             filename = "";
                         }
-                        // Skip pending/trashed temporary MediaStore entries.
                         if (filename.startsWith(".trashed-") || filename.startsWith(".pending-")) {
                             continue;
                         }
@@ -198,26 +239,19 @@ public final class LibraryPowerManager {
                         }
                         String mime = (mimeCol >= 0 && !cursor.isNull(mimeCol)) ? cursor.getString(mimeCol) : "";
                         long sizeBytes = (sizeCol >= 0 && !cursor.isNull(sizeCol)) ? Math.max(0L, cursor.getLong(sizeCol)) : 0L;
-                        long dateTakenMs = (takenCol >= 0 && !cursor.isNull(takenCol)) ? Math.max(0L, cursor.getLong(takenCol)) : 0L;
+                        long rawTaken = (takenCol >= 0 && !cursor.isNull(takenCol)) ? Math.max(0L, cursor.getLong(takenCol)) : 0L;
+                        long dateTakenMs = (rawTaken > 0L && rawTaken < SECONDS_TIMESTAMP_THRESHOLD)
+                                ? rawTaken * 1000L
+                                : rawTaken;
 
-                        boolean cloudBackedUp = cloudIndex.isBackedUp(mediaId, dataPath, filename, sizeBytes);
-
-                        LibraryDateParser.ParsedDate parsedDate = tryParseAdjacentTakeoutSidecar(dataPath);
-                        if (parsedDate == null) {
-                            parsedDate = LibraryDateParser.parseFromFilename(filename);
-                        }
-                        boolean hasDrift = parsedDate != null
-                                && LibraryDateParser.hasDateDrift(dateTakenMs, parsedDate.epochMs);
-
-                        records.add(new LibraryDateParser.MediaRecord(
-                                filename,
-                                bucket != null ? bucket : "",
-                                mime != null ? mime : "",
-                                sizeBytes,
-                                dateTakenMs,
-                                cloudBackedUp,
-                                parsedDate,
-                                hasDrift));
+                        scanned.add(new RawLocalItem(mediaId, filename, bucket, mime, sizeBytes, dateTakenMs, dataPath));
+                    }
+                }
+            } finally {
+                if (cursor != null) {
+                    try {
+                        cursor.close();
+                    } catch (Throwable ignored) {
                     }
                 }
             }
@@ -227,6 +261,36 @@ public final class LibraryPowerManager {
         } catch (Throwable t) {
             warning = "MediaStore scan error: " + t.getMessage();
             Logger.printException(() -> "LibraryPowerManager.scanLocalLibrary failed", t);
+        }
+
+        // Cross-reference only local items against read-only gphotos*.db so heap remains O(scanned).
+        CloudBackupIndex cloudIndex = buildReadOnlyCloudIndex(appContext, scanned);
+
+        // Per-directory .json filename cache avoids up to 30k FUSE stat() calls on Android 11-16.
+        Map<String, Set<String>> sidecarDirCache = new HashMap<>();
+        List<LibraryDateParser.MediaRecord> records = new ArrayList<>(scanned.size());
+        for (int i = 0; i < scanned.size(); i++) {
+            if (Thread.currentThread().isInterrupted()) {
+                break;
+            }
+            RawLocalItem raw = scanned.get(i);
+            boolean cloudBackedUp = cloudIndex.isBackedUp(raw);
+            LibraryDateParser.ParsedDate parsedDate = tryParseAdjacentTakeoutSidecar(raw.dataPath, sidecarDirCache);
+            if (parsedDate == null) {
+                parsedDate = LibraryDateParser.parseFromFilename(raw.filename);
+            }
+            boolean hasDrift = parsedDate != null
+                    && LibraryDateParser.hasDateDrift(raw.dateTakenMs, parsedDate.epochMs);
+
+            records.add(new LibraryDateParser.MediaRecord(
+                    raw.filename,
+                    raw.bucket,
+                    raw.mime,
+                    raw.sizeBytes,
+                    raw.dateTakenMs,
+                    cloudBackedUp,
+                    parsedDate,
+                    hasDrift));
         }
 
         LibraryDateParser.LibrarySummary summary = LibraryDateParser.summarize(records);
@@ -281,13 +345,28 @@ public final class LibraryPowerManager {
         }
     }
 
-    private static CloudBackupIndex buildReadOnlyCloudIndex(Context context) {
+    private static CloudBackupIndex buildReadOnlyCloudIndex(Context context, List<RawLocalItem> scanned) {
         CloudBackupIndex index = new CloudBackupIndex();
+        Set<Long> targetMediaIds = new HashSet<>(scanned.size());
+        Set<String> targetPaths = new HashSet<>(scanned.size());
+        Set<String> targetNameSizes = new HashSet<>(scanned.size());
+        Set<String> targetNames = new HashSet<>(scanned.size());
+        for (int i = 0; i < scanned.size(); i++) {
+            RawLocalItem item = scanned.get(i);
+            if (item.mediaId > 0L) targetMediaIds.add(item.mediaId);
+            if (!item.normalizedPath.isEmpty()) targetPaths.add(item.normalizedPath);
+            if (!item.nameSizeKey.isEmpty()) targetNameSizes.add(item.nameSizeKey);
+            if (!item.lowerFilename.isEmpty()) targetNames.add(item.lowerFilename);
+        }
+
         try {
             String[] dbs = context.databaseList();
             if (dbs == null) return index;
 
             for (String dbName : dbs) {
+                if (Thread.currentThread().isInterrupted()) {
+                    break;
+                }
                 if (dbName == null || !dbName.startsWith("gphotos") || !dbName.endsWith(".db")) {
                     continue;
                 }
@@ -299,80 +378,94 @@ public final class LibraryPowerManager {
                 SQLiteDatabase db = null;
                 try {
                     db = SQLiteDatabase.openDatabase(dbFile.getPath(), null, SQLiteDatabase.OPEN_READONLY);
-                    if (!hasTable(db, "remote_media")) {
+                    Set<String> remoteCols = getTableColumns(db, "remote_media");
+                    if (remoteCols.isEmpty()) {
                         continue;
                     }
                     int dbRows = 0;
-                    String stateCond = hasColumn(db, "remote_media", "state") ? "rm.state = 0" : "1=1";
-
-                    // 1. Exact join from local_media -> remote_media via dedup_key (highest precision).
-                    if (hasTable(db, "local_media")
-                            && hasColumn(db, "local_media", "dedup_key")
-                            && hasColumn(db, "remote_media", "dedup_key")) {
-                        boolean hasContentUri = hasColumn(db, "local_media", "content_uri");
-                        String pathCol = firstExistingColumn(db, "local_media", "filepath", "_data", "file_path");
-                        String idCol = firstExistingColumn(db, "local_media", "media_store_id", "local_media_store_id");
-
-                        StringBuilder cols = new StringBuilder();
-                        if (hasContentUri) cols.append("lm.content_uri");
-                        else cols.append("NULL");
-                        cols.append(", ");
-                        if (pathCol != null) cols.append("lm.").append(pathCol);
-                        else cols.append("NULL");
-                        cols.append(", ");
-                        if (idCol != null) cols.append("lm.").append(idCol);
-                        else cols.append("NULL");
-
-                        String sql = "SELECT " + cols
-                                + " FROM local_media lm INNER JOIN remote_media rm ON lm.dedup_key = rm.dedup_key"
-                                + " WHERE " + stateCond
-                                + " LIMIT " + MAX_CLOUD_INDEX_ROWS;
-                        try (Cursor c = db.rawQuery(sql, null)) {
-                            if (c != null) {
-                                while (c.moveToNext()) {
-                                    dbRows++;
-                                    String contentUri = !c.isNull(0) ? c.getString(0) : null;
-                                    String path = !c.isNull(1) ? c.getString(1) : null;
-                                    long storeId = !c.isNull(2) ? c.getLong(2) : -1L;
-                                    if (storeId > 0L) {
-                                        index.backedUpMediaIds.add(storeId);
-                                    }
-                                    long uriId = extractTrailingLongId(contentUri);
-                                    if (uriId > 0L) {
-                                        index.backedUpMediaIds.add(uriId);
-                                    }
-                                    if (path != null && !path.isEmpty()) {
-                                        index.backedUpPaths.add(path);
-                                    }
-                                }
-                            }
-                        } catch (Throwable ignored) {
-                        }
+                    StringBuilder rmWhere = new StringBuilder(remoteCols.contains("state") ? "rm.state = 0" : "1=1");
+                    if (remoteCols.contains("trash_timestamp")) {
+                        rmWhere.append(" AND (rm.trash_timestamp IS NULL OR rm.trash_timestamp = 0)");
                     }
 
-                    // 2. Fallback remote_media filename + size_bytes index.
-                    if (hasColumn(db, "remote_media", "filename")) {
-                        boolean hasSize = hasColumn(db, "remote_media", "size_bytes");
-                        String sql = "SELECT rm.filename" + (hasSize ? ", rm.size_bytes" : ", 0")
-                                + " FROM remote_media rm WHERE " + stateCond
-                                + " AND rm.filename IS NOT NULL AND rm.filename != ''"
-                                + " LIMIT " + MAX_CLOUD_INDEX_ROWS;
-                        try (Cursor c = db.rawQuery(sql, null)) {
-                            if (c != null) {
-                                while (c.moveToNext()) {
-                                    dbRows++;
-                                    String fn = c.getString(0);
-                                    long sz = !c.isNull(1) ? c.getLong(1) : 0L;
-                                    if (fn == null || fn.isEmpty()) continue;
-                                    String lower = fn.toLowerCase(Locale.US);
-                                    if (hasSize && sz > 0L) {
-                                        index.backedUpNameSizes.add(lower + "|" + sz);
-                                    } else if (!hasSize) {
-                                        index.backedUpNamesFallback.add(lower);
+                    if (!scanned.isEmpty()) {
+                        // 1. Exact join from local_media -> remote_media via dedup_key (highest precision).
+                        Set<String> localCols = getTableColumns(db, "local_media");
+                        if (localCols.contains("dedup_key") && remoteCols.contains("dedup_key")) {
+                            boolean hasContentUri = localCols.contains("content_uri");
+                            String pathCol = firstExistingColumn(localCols, "filepath", "_data", "file_path");
+                            String idCol = firstExistingColumn(localCols, "media_store_id", "local_media_store_id");
+
+                            StringBuilder cols = new StringBuilder();
+                            cols.append(hasContentUri ? "lm.content_uri" : "NULL").append(", ");
+                            cols.append(pathCol != null ? "lm." + pathCol : "NULL").append(", ");
+                            cols.append(idCol != null ? "lm." + idCol : "NULL");
+
+                            StringBuilder sql = new StringBuilder();
+                            sql.append("SELECT ").append(cols)
+                                    .append(" FROM local_media lm INNER JOIN remote_media rm ON lm.dedup_key = rm.dedup_key WHERE ")
+                                    .append(rmWhere);
+                            if (localCols.contains("state")) {
+                                sql.append(" AND (lm.state = 0 OR lm.state IS NULL)");
+                            }
+                            if (localCols.contains("trash_timestamp")) {
+                                sql.append(" AND (lm.trash_timestamp IS NULL OR lm.trash_timestamp = 0)");
+                            }
+                            sql.append(" LIMIT ").append(MAX_CLOUD_INDEX_ROWS);
+
+                            try (Cursor c = db.rawQuery(sql.toString(), null)) {
+                                if (c != null) {
+                                    while (c.moveToNext()) {
+                                        if (Thread.currentThread().isInterrupted()) break;
+                                        dbRows++;
+                                        String contentUri = !c.isNull(0) ? c.getString(0) : null;
+                                        String path = !c.isNull(1) ? c.getString(1) : null;
+                                        long storeId = !c.isNull(2) ? c.getLong(2) : -1L;
+                                        if (storeId > 0L && targetMediaIds.contains(storeId)) {
+                                            index.backedUpMediaIds.add(storeId);
+                                        }
+                                        long uriId = extractTrailingLongId(contentUri);
+                                        if (uriId > 0L && targetMediaIds.contains(uriId)) {
+                                            index.backedUpMediaIds.add(uriId);
+                                        }
+                                        String normPath = normalizePath(path);
+                                        if (!normPath.isEmpty() && targetPaths.contains(normPath)) {
+                                            index.backedUpPaths.add(normPath);
+                                        }
                                     }
                                 }
+                            } catch (Throwable ignored) {
                             }
-                        } catch (Throwable ignored) {
+                        }
+
+                        // 2. Fallback remote_media filename + size_bytes index filtered against local items.
+                        if (remoteCols.contains("filename")) {
+                            boolean hasSize = remoteCols.contains("size_bytes");
+                            String sql = "SELECT rm.filename" + (hasSize ? ", rm.size_bytes" : ", 0")
+                                    + " FROM remote_media rm WHERE " + rmWhere
+                                    + " AND rm.filename IS NOT NULL AND rm.filename != ''"
+                                    + " LIMIT " + MAX_CLOUD_INDEX_ROWS;
+                            try (Cursor c = db.rawQuery(sql, null)) {
+                                if (c != null) {
+                                    while (c.moveToNext()) {
+                                        if (Thread.currentThread().isInterrupted()) break;
+                                        dbRows++;
+                                        String fn = c.getString(0);
+                                        long sz = !c.isNull(1) ? c.getLong(1) : 0L;
+                                        if (fn == null || fn.isEmpty()) continue;
+                                        String lower = fn.trim().toLowerCase(Locale.US);
+                                        if (hasSize && sz > 0L) {
+                                            String key = lower + "|" + sz;
+                                            if (targetNameSizes.contains(key)) {
+                                                index.backedUpNameSizes.add(key);
+                                            }
+                                        } else if (!hasSize && targetNames.contains(lower)) {
+                                            index.backedUpNamesFallback.add(lower);
+                                        }
+                                    }
+                                }
+                            } catch (Throwable ignored) {
+                            }
                         }
                     }
 
@@ -395,15 +488,31 @@ public final class LibraryPowerManager {
         return index;
     }
 
-    private static LibraryDateParser.ParsedDate tryParseAdjacentTakeoutSidecar(String mediaPath) {
+    private static LibraryDateParser.ParsedDate tryParseAdjacentTakeoutSidecar(
+            String mediaPath, Map<String, Set<String>> sidecarDirCache) {
         if (mediaPath == null || mediaPath.isEmpty()) {
             return null;
         }
-        String[] candidates = buildSidecarCandidates(mediaPath);
-        for (String candidatePath : candidates) {
-            if (candidatePath == null) continue;
+        File mediaFile = new File(mediaPath);
+        File parentDir = mediaFile.getParentFile();
+        if (parentDir == null) {
+            return null;
+        }
+        String parentPath = parentDir.getPath();
+        Set<String> jsonNames = sidecarDirCache.get(parentPath);
+        if (jsonNames == null) {
+            jsonNames = listJsonFilenames(parentDir);
+            sidecarDirCache.put(parentPath, jsonNames);
+        }
+        if (jsonNames.isEmpty()) {
+            return null;
+        }
+
+        String[] candidates = buildSidecarCandidateNames(mediaFile.getName());
+        for (String candidateName : candidates) {
+            if (candidateName == null || !jsonNames.contains(candidateName)) continue;
             try {
-                File f = new File(candidatePath);
+                File f = new File(parentDir, candidateName);
                 if (!f.isFile() || !f.canRead()) continue;
                 long len = f.length();
                 if (len <= 0L || len > MAX_SIDECAR_BYTES) continue;
@@ -418,16 +527,32 @@ public final class LibraryPowerManager {
         return null;
     }
 
-    private static String[] buildSidecarCandidates(String mediaPath) {
+    private static Set<String> listJsonFilenames(File dir) {
+        try {
+            String[] names = dir.list((d, name) -> name != null && name.toLowerCase(Locale.US).endsWith(".json"));
+            if (names == null || names.length == 0) {
+                return Collections.emptySet();
+            }
+            Set<String> set = new HashSet<>(names.length);
+            Collections.addAll(set, names);
+            return set;
+        } catch (Throwable ignored) {
+            return Collections.emptySet();
+        }
+    }
+
+    private static String[] buildSidecarCandidateNames(String baseName) {
+        if (baseName == null || baseName.isEmpty()) {
+            return new String[0];
+        }
         String withoutExt = null;
-        int dot = mediaPath.lastIndexOf('.');
-        int slash = Math.max(mediaPath.lastIndexOf('/'), mediaPath.lastIndexOf('\\'));
-        if (dot > slash && dot > 0) {
-            withoutExt = mediaPath.substring(0, dot) + ".json";
+        int dot = baseName.lastIndexOf('.');
+        if (dot > 0) {
+            withoutExt = baseName.substring(0, dot) + ".json";
         }
         return new String[]{
-                mediaPath + ".json",
-                mediaPath + ".supplemental-metadata.json",
+                baseName + ".json",
+                baseName + ".supplemental-metadata.json",
                 withoutExt
         };
     }
@@ -453,46 +578,51 @@ public final class LibraryPowerManager {
                 files[i].delete();
             }
         }
+        long now = System.currentTimeMillis();
         File[] temps = dir.listFiles((d, name) -> name.startsWith("." + MANIFEST_PREFIX) && name.endsWith(".tmp"));
         if (temps != null) {
             for (File t : temps) {
-                t.delete();
+                if (now - t.lastModified() > TEMP_PRUNE_AGE_MS) {
+                    t.delete();
+                }
             }
         }
     }
 
-    private static boolean hasTable(SQLiteDatabase db, String table) {
-        try (Cursor c = db.rawQuery(
-                "SELECT 1 FROM sqlite_master WHERE type='table' AND name=? LIMIT 1",
-                new String[]{table})) {
-            return c != null && c.moveToFirst();
-        } catch (Throwable t) {
-            return false;
-        }
-    }
-
-    private static boolean hasColumn(SQLiteDatabase db, String table, String column) {
-        try (Cursor c = db.rawQuery("PRAGMA table_info(" + table + ")", null)) {
+    private static Set<String> getTableColumns(SQLiteDatabase db, String tableName) {
+        Set<String> cols = new HashSet<>();
+        try (Cursor c = db.rawQuery("PRAGMA table_info(" + tableName + ")", null)) {
             if (c != null) {
                 int nameIdx = c.getColumnIndex("name");
                 while (c.moveToNext()) {
-                    if (nameIdx >= 0 && column.equalsIgnoreCase(c.getString(nameIdx))) {
-                        return true;
+                    String col = nameIdx >= 0 ? c.getString(nameIdx) : c.getString(1);
+                    if (col != null) {
+                        cols.add(col.toLowerCase(Locale.US));
                     }
                 }
             }
         } catch (Throwable ignored) {
         }
-        return false;
+        return cols;
     }
 
-    private static String firstExistingColumn(SQLiteDatabase db, String table, String... candidates) {
+    private static String firstExistingColumn(Set<String> cols, String... candidates) {
         for (String col : candidates) {
-            if (hasColumn(db, table, col)) {
+            if (cols.contains(col.toLowerCase(Locale.US))) {
                 return col;
             }
         }
         return null;
+    }
+
+    private static String normalizePath(String path) {
+        if (path == null) return "";
+        String trimmed = path.trim();
+        if (trimmed.isEmpty()) return "";
+        if (trimmed.startsWith("/sdcard/")) {
+            trimmed = "/storage/emulated/0/" + trimmed.substring("/sdcard/".length());
+        }
+        return trimmed.toLowerCase(Locale.US);
     }
 
     private static long extractTrailingLongId(String uri) {
@@ -500,6 +630,11 @@ public final class LibraryPowerManager {
         int slash = uri.lastIndexOf('/');
         if (slash < 0 || slash + 1 >= uri.length()) return -1L;
         String tail = uri.substring(slash + 1);
+        int q = tail.indexOf('?');
+        if (q >= 0) {
+            tail = tail.substring(0, q);
+        }
+        if (tail.isEmpty()) return -1L;
         for (int i = 0; i < tail.length(); i++) {
             char c = tail.charAt(i);
             if (c < '0' || c > '9') return -1L;

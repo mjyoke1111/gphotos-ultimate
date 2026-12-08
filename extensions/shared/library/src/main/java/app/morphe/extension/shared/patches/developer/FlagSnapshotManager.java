@@ -11,6 +11,7 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Date;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -28,6 +29,8 @@ public final class FlagSnapshotManager {
 
     private static final String SNAPSHOT_DIR = "morphe_flag_snapshots";
     private static final int MAX_SNAPSHOTS = 15;
+    private static final int MAX_SNAPSHOT_BYTES = 2 * 1024 * 1024;
+    private static final int MAX_LABEL_LENGTH = 80;
 
     private FlagSnapshotManager() {
     }
@@ -83,8 +86,9 @@ public final class FlagSnapshotManager {
      */
     public static SavedSnapshot importSnapshotJson(Context context, String rawJson) {
         if (context == null || rawJson == null) return null;
+        if (rawJson.length() > MAX_SNAPSHOT_BYTES) return null;
         String trimmed = rawJson.trim();
-        if (trimmed.isEmpty() || trimmed.length() > 2 * 1024 * 1024) return null;
+        if (trimmed.isEmpty() || trimmed.getBytes(StandardCharsets.UTF_8).length > MAX_SNAPSHOT_BYTES) return null;
         if (!trimmed.startsWith("{") || !trimmed.endsWith("}")) return null;
         int arrIdx = trimmed.indexOf("\"entries\":[");
         if (arrIdx < 0 || !trimmed.contains("\"label\":")) return null;
@@ -94,18 +98,28 @@ public final class FlagSnapshotManager {
 
         FlagSnapshotCodec.Snapshot decoded = FlagSnapshotCodec.decode(trimmed);
         if (decoded == null) return null;
+        Map<String, Object> cleanFlags = new LinkedHashMap<>();
+        for (Map.Entry<String, Object> e : decoded.flags.entrySet()) {
+            String key = e.getKey();
+            Object val = e.getValue();
+            if (key != null && !key.startsWith("_") && val != null) {
+                cleanFlags.put(key, val);
+            }
+        }
         String entriesSlice = trimmed.substring(arrContentStart, arrEnd).trim();
-        if (!entriesSlice.isEmpty() && decoded.flags.isEmpty()) {
+        if (!entriesSlice.isEmpty() && cleanFlags.isEmpty()) {
             return null;
         }
 
         try {
             long now = System.currentTimeMillis();
             long ts = decoded.timestampMs > 0L ? decoded.timestampMs : now;
-            String label = (decoded.label != null && !decoded.label.trim().isEmpty())
-                    ? decoded.label.trim()
-                    : "Imported Snapshot";
-            String canonical = FlagSnapshotCodec.encode(label, ts, decoded.flags);
+            String label = sanitizeLabel(decoded.label);
+            String canonical = FlagSnapshotCodec.encode(label, ts, cleanFlags);
+            byte[] canonicalBytes = canonical.getBytes(StandardCharsets.UTF_8);
+            if (canonicalBytes.length > MAX_SNAPSHOT_BYTES) {
+                return null;
+            }
 
             File d = dir(context);
             if (!d.exists()) {
@@ -117,15 +131,27 @@ public final class FlagSnapshotManager {
                 out = new File(d, "snap_" + (now + suffix++) + ".json");
             }
             try (FileOutputStream fos = new FileOutputStream(out)) {
-                fos.write(canonical.getBytes(StandardCharsets.UTF_8));
+                fos.write(canonicalBytes);
             }
             pruneOld(d);
-            FlagSnapshotCodec.Snapshot saved = FlagSnapshotCodec.decode(canonical);
-            return saved != null ? new SavedSnapshot(out, saved) : null;
+            return new SavedSnapshot(out, new FlagSnapshotCodec.Snapshot(label, ts, cleanFlags));
         } catch (Throwable t) {
             Logger.printException(() -> "Failed to import flag snapshot JSON", t);
             return null;
         }
+    }
+
+    private static String sanitizeLabel(String rawLabel) {
+        if (rawLabel == null) return "Imported Snapshot";
+        StringBuilder sb = new StringBuilder(Math.min(rawLabel.length(), MAX_LABEL_LENGTH));
+        for (int i = 0; i < rawLabel.length() && sb.length() < MAX_LABEL_LENGTH; i++) {
+            char c = rawLabel.charAt(i);
+            if (c >= 0x20 && c != 0x7F) {
+                sb.append(c);
+            }
+        }
+        String cleaned = sb.toString().trim();
+        return cleaned.isEmpty() ? "Imported Snapshot" : cleaned;
     }
 
     public static List<SavedSnapshot> listSnapshots(Context context) {

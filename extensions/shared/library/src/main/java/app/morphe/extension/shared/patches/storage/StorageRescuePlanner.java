@@ -30,6 +30,12 @@ public final class StorageRescuePlanner {
     /** Estimated Storage Saver retained-size ratio for video files (~45% estimated reduction). */
     public static final double RATIO_VIDEO = 0.55;
 
+    /** Estimated Storage Saver retained-size ratio for HEIC/HEIF when user disables RAW/HEIC skip (~30% estimated reduction). */
+    public static final double RATIO_HEIC = 0.70;
+
+    /** Estimated Storage Saver retained-size ratio for RAW/DNG when user disables RAW/HEIC skip (~75% estimated reduction). */
+    public static final double RATIO_RAW = 0.25;
+
     public static final long MILLIS_PER_DAY = 86_400_000L;
     public static final long DEFAULT_MIN_SIZE_BYTES = 256L * 1024L;
     public static final int DEFAULT_KEEP_RECENT_DAYS = 30;
@@ -219,27 +225,56 @@ public final class StorageRescuePlanner {
         if (keepRecentDays == 0) {
             return false;
         }
+        if (captureTimeMs <= 0L) {
+            return true;
+        }
         long floorMs = nowMs - (long) keepRecentDays * MILLIS_PER_DAY;
         return captureTimeMs > floorMs;
     }
 
     /**
      * Computes estimated Storage Saver quota savings for a single item using the documented
-     * per-format compression ratios. Returns {@code 0} for skipped/unsupported formats or
-     * non-positive sizes.
+     * per-format compression ratios (with default RAW/HEIC/Motion skip enabled).
      */
     public static long estimateSavedBytes(String filename, String mimeType, long sizeBytes) {
+        return estimateSavedBytes(filename, mimeType, sizeBytes, true);
+    }
+
+    /**
+     * Computes estimated Storage Saver quota savings for a single item honoring {@code skipRawHeicMotion}.
+     */
+    public static long estimateSavedBytes(String filename, String mimeType, long sizeBytes, boolean skipRawHeicMotion) {
         if (sizeBytes <= 0L) {
             return 0L;
         }
-        if (isRawHeicOrMotion(filename, mimeType)) {
+        if (skipRawHeicMotion && isRawHeicOrMotion(filename, mimeType)) {
             return 0L;
         }
-        double ratio = resolveEstimatedRatio(filename, mimeType);
+        double ratio = resolveEstimatedRatio(filename, mimeType, skipRawHeicMotion);
         if (ratio <= 0.0 || ratio >= 1.0) {
             return 0L;
         }
         return Math.max(0L, Math.round(sizeBytes * (1.0 - ratio)));
+    }
+
+    /**
+     * Policy-aware estimated quota savings for an item (respects skip lists and {@code minSizeBytes}).
+     */
+    public static long estimateSavedBytes(MediaItem item, Policy policy) {
+        if (item == null || item.sizeBytes <= 0L) {
+            return 0L;
+        }
+        Policy effectivePolicy = policy != null ? policy : Policy.defaults();
+        if (effectivePolicy.skipRawHeicMotion && isRawHeicOrMotion(item.filename, item.mimeType)) {
+            return 0L;
+        }
+        if (effectivePolicy.skipVideos && isVideo(item.filename, item.mimeType)) {
+            return 0L;
+        }
+        if (item.sizeBytes < effectivePolicy.minSizeBytes) {
+            return 0L;
+        }
+        return estimateSavedBytes(item.filename, item.mimeType, item.sizeBytes, effectivePolicy.skipRawHeicMotion);
     }
 
     /**
@@ -285,7 +320,7 @@ public final class StorageRescuePlanner {
             } else if (item.sizeBytes < effectivePolicy.minSizeBytes) {
                 skippedSmallOrOtherCount++;
             } else {
-                long estimatedSaved = estimateSavedBytes(item.filename, item.mimeType, item.sizeBytes);
+                long estimatedSaved = estimateSavedBytes(item, effectivePolicy);
                 if (estimatedSaved > 0L) {
                     reencodeCandidateCount++;
                     reencodeSourceBytes += item.sizeBytes;
@@ -428,7 +463,7 @@ public final class StorageRescuePlanner {
                 if (!item.bucketName.isEmpty()) {
                     sb.append(" [").append(item.bucketName).append(']');
                 }
-                long estSaved = estimateSavedBytes(item.filename, item.mimeType, item.sizeBytes);
+                long estSaved = estimateSavedBytes(item, effectivePolicy);
                 sb.append(" (").append(item.cloudVerified ? "cloud-verified" : "local-only");
                 if (estSaved > 0L) {
                     sb.append(", ~").append(formatBytes(estSaved)).append(" estimated saved");
@@ -471,7 +506,7 @@ public final class StorageRescuePlanner {
         return String.format(Locale.US, "%.2f GB", bytes / (1024.0 * 1024.0 * 1024.0));
     }
 
-    private static double resolveEstimatedRatio(String filename, String mimeType) {
+    private static double resolveEstimatedRatio(String filename, String mimeType, boolean skipRawHeicMotion) {
         if (isVideo(filename, mimeType)) {
             return RATIO_VIDEO;
         }
@@ -489,6 +524,17 @@ public final class StorageRescuePlanner {
         }
         if (mime.equals("image/webp") || baseLower.endsWith(".webp")) {
             return RATIO_WEBP;
+        }
+        if (!skipRawHeicMotion) {
+            if (mime.equals("image/heic")
+                    || mime.equals("image/heif")
+                    || baseLower.endsWith(".heic")
+                    || baseLower.endsWith(".heif")) {
+                return RATIO_HEIC;
+            }
+            if (isRawHeicOrMotion(filename, mimeType)) {
+                return RATIO_RAW;
+            }
         }
         return 0.0;
     }

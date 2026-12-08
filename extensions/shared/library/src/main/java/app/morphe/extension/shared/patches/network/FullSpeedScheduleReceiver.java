@@ -15,9 +15,18 @@ public final class FullSpeedScheduleReceiver extends BroadcastReceiver {
 
     @Override
     public void onReceive(Context context, Intent intent) {
-        if (context == null) return;
-        String action = intent != null ? intent.getAction() : "null";
-        Logger.printDebug(() -> "FullSpeedScheduleReceiver triggered: " + action);
-        FullSpeedNetworkManager.syncState(context);
+        if (context == null || intent == null) return;
+        String action = intent.getAction();
+        if (FullSpeedNetworkManager.ACTION_STOP_NOW.equals(action)) {
+            Logger.printInfo(() -> "FullSpeedScheduleReceiver: Stop Boost action triggered");
+            FullSpeedNetworkManager.setEnabled(context, false);
+            FullSpeedNetworkManager.clearTimedBoost(context);
+            return;
+        }
+        if (FullSpeedNetworkManager.ACTION_SCHEDULE_TICK.equals(action)
+                || FullSpeedNetworkManager.ACTION_TIMED_EXPIRE.equals(action)) {
+            Logger.printDebug(() -> "FullSpeedScheduleReceiver triggered: " + action);
+            FullSpeedNetworkManager.syncState(context);
+        }
     }
 }
