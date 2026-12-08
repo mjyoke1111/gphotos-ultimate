@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v0.10.0** (`main`) · **4 patches** across **1 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.0.0** (`main`) · **4 patches** across **1 apps** · back to [README](README.md)
 
 ---
 
@@ -13,6 +13,6 @@
 | **AMOLED dark theme** | Makes Google Photos dark surfaces true black while keeping light mode untouched. |
 | **Custom branding** | Customizes the Google Photos app name, and optionally replaces launcher icon and in-app logos with custom branding (violet / teal / indigo / slate pinwheel, hand-drawn style).<br><sub>Options: Application name, Package name, Change launcher icon &amp; branding</sub> |
 | **GmsCore support** | Enables GmsCore / MicroG support and renames package for non-root installs. Leave enabled for standard non-root installs; disable only for rooted system installs using genuine Google Play Services. |
-| **Morphe Core** | The Morphe core engine: adds an in-app Morphe Settings panel with flag manager, toolkit, backup &amp; storage controls (DCIM folder management, Upload photos only toggle, timeline folder customization), Pixel feature &amp; backup spoofing (Pixel XL / Pixel 5 profiles), and media engine &amp; AI fixes (model download bypass, font loading, memory carousel). Required for standard Morphe builds. |
+| **Morphe Core** | The GPhotos Ultimate core engine: adds an in-app Material 3 Morphe Settings panel with Pixel feature &amp; unlimited backup spoofing (Pixel XL / Pixel 5 / Original Device profiles), DCIM &amp; per-folder backup controls, timeline folder filtering, opt-in Full-Speed Background Network engine with time-window scheduler, Backup Health &amp; Pipeline Ledger, Comfort &amp; Cleanup declutter filters, Flag Manager with Snapshots &amp; Diff, native Toolkit, and media engine &amp; AI fixes. Stock-first: every extra ships OFF until toggled. |
 
 ---
