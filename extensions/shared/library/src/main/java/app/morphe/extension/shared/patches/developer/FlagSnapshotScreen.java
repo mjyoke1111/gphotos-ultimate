@@ -75,10 +75,6 @@ public final class FlagSnapshotScreen {
                 Toast.makeText(activity, "Clipboard is empty", Toast.LENGTH_SHORT).show();
                 return;
             }
-            if (FlagSnapshotCodec.decode(raw) == null) {
-                Toast.makeText(activity, "Invalid snapshot JSON in clipboard", Toast.LENGTH_SHORT).show();
-                return;
-            }
             FlagSnapshotManager.SavedSnapshot imported = FlagSnapshotManager.importSnapshotJson(activity, raw);
             if (imported == null) {
                 Toast.makeText(activity, "Invalid snapshot JSON in clipboard", Toast.LENGTH_SHORT).show();
@@ -283,9 +279,6 @@ public final class FlagSnapshotScreen {
             ClipData.Item item = clip.getItemAt(0);
             if (item == null) return null;
             CharSequence text = item.getText();
-            if (text == null) {
-                text = item.coerceToText(activity);
-            }
             return text != null ? text.toString() : null;
         } catch (Throwable ignored) {
             return null;

@@ -28,6 +28,7 @@ public final class FullSpeedNetworkScreen {
     }
 
     public static void showConfigDialog(Activity activity, Theme theme, Runnable onUpdated) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
         float density = activity.getResources().getDisplayMetrics().density;
 
         final boolean[] enabled = { FullSpeedNetworkManager.isEnabled(activity) };
@@ -194,48 +195,12 @@ public final class FullSpeedNetworkScreen {
             tvStatusSub.setText(subSb.toString());
         };
 
-        addQuickBoostChip(activity, presetRow, density, theme, "Boost 1h", () -> {
-            enabled[0] = true;
-            scheduleEnabled[0] = false;
-            swMaster.setChecked(true);
-            swSchedule.setChecked(false);
-            clearTimedOnApply[0] = false;
-            FullSpeedNetworkManager.startTimedBoost(activity, 60);
-            refreshUi.run();
-            Toast.makeText(activity, "Timed boost started: 1h", Toast.LENGTH_SHORT).show();
-            if (onUpdated != null) {
-                onUpdated.run();
-            }
-            new Handler(Looper.getMainLooper()).postDelayed(() -> {
-                if (!activity.isFinishing()) {
-                    refreshUi.run();
-                }
-                if (onUpdated != null) {
-                    onUpdated.run();
-                }
-            }, 650L);
-        });
-        addQuickBoostChip(activity, presetRow, density, theme, "Boost 3h", () -> {
-            enabled[0] = true;
-            scheduleEnabled[0] = false;
-            swMaster.setChecked(true);
-            swSchedule.setChecked(false);
-            clearTimedOnApply[0] = false;
-            FullSpeedNetworkManager.startTimedBoost(activity, 180);
-            refreshUi.run();
-            Toast.makeText(activity, "Timed boost started: 3h", Toast.LENGTH_SHORT).show();
-            if (onUpdated != null) {
-                onUpdated.run();
-            }
-            new Handler(Looper.getMainLooper()).postDelayed(() -> {
-                if (!activity.isFinishing()) {
-                    refreshUi.run();
-                }
-                if (onUpdated != null) {
-                    onUpdated.run();
-                }
-            }, 650L);
-        });
+        addQuickBoostChip(activity, presetRow, density, theme, "Boost 1h", () ->
+                triggerQuickBoost(activity, 60, "1h", enabled, scheduleEnabled, clearTimedOnApply,
+                        swMaster, swSchedule, refreshUi, onUpdated));
+        addQuickBoostChip(activity, presetRow, density, theme, "Boost 3h", () ->
+                triggerQuickBoost(activity, 180, "3h", enabled, scheduleEnabled, clearTimedOnApply,
+                        swMaster, swSchedule, refreshUi, onUpdated));
         addPresetChip(activity, presetRow, density, theme, "Overnight 23:00–07:00", () -> {
             scheduleEnabled[0] = true;
             swSchedule.setChecked(true);
@@ -340,7 +305,11 @@ public final class FullSpeedNetworkScreen {
                             Toast.LENGTH_SHORT).show();
                     if (onUpdated != null) {
                         onUpdated.run();
-                        new Handler(Looper.getMainLooper()).postDelayed(onUpdated, 650L);
+                        new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                            if (!activity.isFinishing() && !activity.isDestroyed()) {
+                                onUpdated.run();
+                            }
+                        }, 650L);
                     }
                 }
         ).show();
@@ -431,6 +400,30 @@ public final class FullSpeedNetworkScreen {
         row.addView(chip);
     }
 
+    private static void triggerQuickBoost(Activity activity, int minutes, String label,
+                                          boolean[] enabled, boolean[] scheduleEnabled, boolean[] clearTimedOnApply,
+                                          Switch swMaster, Switch swSchedule, Runnable refreshUi, Runnable onUpdated) {
+        enabled[0] = true;
+        scheduleEnabled[0] = false;
+        swMaster.setChecked(true);
+        swSchedule.setChecked(false);
+        clearTimedOnApply[0] = false;
+        FullSpeedNetworkManager.startTimedBoost(activity, minutes);
+        refreshUi.run();
+        Toast.makeText(activity, "Timed boost started: " + label, Toast.LENGTH_SHORT).show();
+        if (onUpdated != null) {
+            onUpdated.run();
+        }
+        new Handler(Looper.getMainLooper()).postDelayed(() -> {
+            if (!activity.isFinishing() && !activity.isDestroyed()) {
+                refreshUi.run();
+                if (onUpdated != null) {
+                    onUpdated.run();
+                }
+            }
+        }, 650L);
+    }
+
     private static void addPresetChip(Activity activity, LinearLayout row, float density, Theme theme,
                                       String label, Runnable onClick) {
         TextView chip = new TextView(activity);
@@ -444,7 +437,8 @@ public final class FullSpeedNetworkScreen {
         chip.setPadding(pH, pV, pH, pV);
         GradientDrawable bg = new GradientDrawable();
         bg.setCornerRadius(10 * density);
-        bg.setColor(theme.card);
+        bg.setColor(theme.surfaceContainer);
+        bg.setStroke((int) (1 * density), theme.cardBorder);
         chip.setBackground(bg);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);

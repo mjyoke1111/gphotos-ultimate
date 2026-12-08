@@ -76,7 +76,13 @@ public final class FullSpeedNetworkManager {
 
     public static boolean isEnabled(Context context) {
         if (context == null) return false;
-        return prefs(context).getBoolean(PREF_KEY_ENABLED, false);
+        SharedPreferences p = prefs(context);
+        if (!p.getBoolean(PREF_KEY_ENABLED, false)) return false;
+        long timedUntilMs = p.getLong(PREF_KEY_TIMED_UNTIL_MS, 0L);
+        if (timedUntilMs > 0L && !FullSpeedSchedule.isTimedBoostActive(System.currentTimeMillis(), timedUntilMs)) {
+            return false;
+        }
+        return true;
     }
 
     public static void setEnabled(Context context, boolean enabled) {
@@ -136,7 +142,6 @@ public final class FullSpeedNetworkManager {
                 .putBoolean(PREF_KEY_SCHEDULE_ENABLED, false)
                 .putLong(PREF_KEY_TIMED_UNTIL_MS, timedUntilMs)
                 .apply();
-        scheduleTimedBoostExpiryAlarm(appCtx, timedUntilMs);
         syncState(appCtx);
     }
 
@@ -328,9 +333,6 @@ public final class FullSpeedNetworkManager {
     public static void init(Context context) {
         if (context == null) return;
         try {
-            if (!isEnabled(context)) {
-                return;
-            }
             long timedUntilMs = getTimedBoostUntilMs(context);
             if (timedUntilMs > 0L
                     && !FullSpeedSchedule.isTimedBoostActive(System.currentTimeMillis(), timedUntilMs)) {
@@ -343,6 +345,9 @@ public final class FullSpeedNetworkManager {
                         .apply();
                 cancelTimedBoostAlarm(appCtx);
                 cancelScheduleAlarm(appCtx);
+                return;
+            }
+            if (!isEnabled(context)) {
                 return;
             }
             if (!sInitScheduled.compareAndSet(false, true)) {

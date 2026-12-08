@@ -219,11 +219,20 @@ public final class MorpheSettingsScreen {
         ScrollView scroll = new ScrollView(activity);
         scroll.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         scroll.setVerticalScrollBarEnabled(false);
+        scroll.setVerticalFadingEdgeEnabled(true);
+        scroll.setFadingEdgeLength((int) (14 * density));
 
         LinearLayout content = new LinearLayout(activity);
         content.setOrientation(LinearLayout.VERTICAL);
         int padContentH = (int) (16 * density);
-        content.setPadding(padContentH, (int) (14 * density), padContentH, (int) (32 * density));
+        int baseBottomPad = (int) (28 * density);
+        content.setPadding(padContentH, (int) (14 * density), padContentH, baseBottomPad);
+
+        root.setOnApplyWindowInsetsListener((v, insets) -> {
+            int bottomInset = insets.getSystemWindowInsetBottom();
+            v.setPadding(0, 0, 0, bottomInset);
+            return insets;
+        });
 
         // ─────────────────────────────────────────────────────────────────────
         // 1. Overview Banner Card
@@ -539,10 +548,10 @@ public final class MorpheSettingsScreen {
                 "quantum_gm_ic_collections_bookmark_vd_theme_24",
                 MaterialVectorDrawable.TYPE_PHOTO,
                 "Smart Views & Date Audit",
-                LibraryPowerManager.getSummary(activity) + " — smart filters, date-drift preview & manifest export",
+                LibraryPowerManager.getSummary(activity),
                 () -> LibraryPowerScreen.showLibraryPowerDialog(activity, theme, () -> {
                     if (librarySubRef[0] != null) {
-                        librarySubRef[0].setText(LibraryPowerManager.getSummary(activity) + " — smart filters, date-drift preview & manifest export");
+                        librarySubRef[0].setText(LibraryPowerManager.getSummary(activity));
                     }
                 }));
         if (libraryRow.getChildCount() >= 2 && libraryRow.getChildAt(1) instanceof LinearLayout) {

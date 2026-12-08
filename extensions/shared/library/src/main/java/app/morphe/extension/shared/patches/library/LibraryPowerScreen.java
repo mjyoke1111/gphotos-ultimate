@@ -19,6 +19,8 @@ import android.widget.Toast;
 
 import java.io.File;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -39,7 +41,7 @@ public final class LibraryPowerScreen {
     }
 
     public static void showLibraryPowerDialog(Activity activity, Theme theme, Runnable onUpdated) {
-        if (activity == null || activity.isFinishing()) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
             return;
         }
         Theme effectiveTheme = theme != null ? theme : Theme.get(activity);
@@ -49,7 +51,7 @@ public final class LibraryPowerScreen {
         scroll.setVerticalFadingEdgeEnabled(true);
         scroll.setFadingEdgeLength((int) (18 * density));
         scroll.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, (int) (420 * density)));
+                ViewGroup.LayoutParams.MATCH_PARENT, (int) (440 * density)));
 
         LinearLayout layout = new LinearLayout(activity);
         layout.setOrientation(LinearLayout.VERTICAL);
@@ -57,18 +59,31 @@ public final class LibraryPowerScreen {
         layout.setPadding(padH, (int) (4 * density), padH, (int) (20 * density));
         scroll.addView(layout);
 
-        // Master stock-first switch row
-        addMasterSwitchRow(activity, layout, density, effectiveTheme, onUpdated);
+        final AtomicBoolean dismissed = new AtomicBoolean(false);
+        final AtomicBoolean scanning = new AtomicBoolean(false);
+        final AtomicBoolean exporting = new AtomicBoolean(false);
+        final AtomicReference<LibraryPowerManager.ScanResult> scanRef = new AtomicReference<>(null);
+        final ExecutorService executor = Executors.newSingleThreadExecutor();
+        final Handler mainHandler = new Handler(Looper.getMainLooper());
+        final Runnable[] triggerScanRef = new Runnable[1];
+
+        // Master stock-first switch row (gated: zero scanning while OFF)
+        boolean initiallyEnabled = LibraryPowerManager.isEnabled(activity);
+        Switch swMaster = addMasterSwitchRow(activity, layout, density, effectiveTheme, initiallyEnabled);
 
         // 1. Smart Library Views Card
         TextView tvViewsBody = addInfoCard(activity, layout, density, effectiveTheme,
                 "Smart Library Views",
-                "Scanning local MediaStore & read-only Photos ledger...");
+                initiallyEnabled
+                        ? "Scanning local MediaStore & read-only Photos ledger..."
+                        : "Off — stock Google Photos library. Enable Library Power above to run a read-only local scan.");
 
         // 2. Date-Restore Preview Card (Dry-Run)
         TextView tvDriftBody = addInfoCard(activity, layout, density, effectiveTheme,
                 "Date-Restore Preview (Dry-Run)",
-                "Scanning local MediaStore & read-only Photos ledger...");
+                initiallyEnabled
+                        ? "Scanning local MediaStore & read-only Photos ledger..."
+                        : "Enable Library Power above to preview >24h filename & Takeout capture-date drift (read-only).");
 
         // 3. Migration Manifest (v1) Card + Pill button
         LinearLayout manifestCard = createCardContainer(activity, density, effectiveTheme);
@@ -94,7 +109,8 @@ public final class LibraryPowerScreen {
         btnExportPill.setBackground(pillBg);
         btnExportPill.setClickable(true);
         btnExportPill.setFocusable(true);
-        btnExportPill.setAlpha(0.55f);
+        btnExportPill.setEnabled(false);
+        btnExportPill.setAlpha(0.45f);
         LinearLayout.LayoutParams pillLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         pillLp.setMargins(0, (int) (10 * density), 0, 0);
@@ -110,12 +126,78 @@ public final class LibraryPowerScreen {
         provenance.setLineSpacing(0, 1.2f);
         layout.addView(provenance);
 
-        final AtomicBoolean dismissed = new AtomicBoolean(false);
-        final AtomicBoolean exporting = new AtomicBoolean(false);
-        final AtomicReference<LibraryPowerManager.ScanResult> scanRef = new AtomicReference<>(null);
-        final Handler mainHandler = new Handler(Looper.getMainLooper());
+        Runnable triggerScan = () -> {
+            if (dismissed.get() || !LibraryPowerManager.isEnabled(activity)) {
+                return;
+            }
+            if (!scanning.compareAndSet(false, true)) {
+                return;
+            }
+            scanRef.set(null);
+            btnExportPill.setEnabled(false);
+            btnExportPill.setAlpha(0.55f);
+            tvViewsBody.setText("Scanning local MediaStore & read-only Photos ledger...");
+            tvDriftBody.setText("Scanning local MediaStore & read-only Photos ledger...");
+            Context appCtx = activity.getApplicationContext();
+            try {
+                executor.execute(() -> {
+                    LibraryPowerManager.ScanResult result = null;
+                    try {
+                        result = LibraryPowerManager.scanLocalLibrary(appCtx);
+                    } finally {
+                        final LibraryPowerManager.ScanResult finalResult = result;
+                        mainHandler.post(() -> {
+                            scanning.set(false);
+                            if (dismissed.get() || activity.isFinishing() || activity.isDestroyed()) {
+                                return;
+                            }
+                            if (!LibraryPowerManager.isEnabled(activity)) {
+                                return;
+                            }
+                            if (finalResult != null) {
+                                scanRef.set(finalResult);
+                                btnExportPill.setEnabled(true);
+                                btnExportPill.setAlpha(1.0f);
+                                tvViewsBody.setText(formatSmartViewsText(finalResult));
+                                tvDriftBody.setText(formatDateDriftPreviewText(finalResult));
+                            } else {
+                                tvViewsBody.setText("Scan interrupted — tap Rescan to retry.");
+                                tvDriftBody.setText("Scan interrupted — tap Rescan to retry.");
+                            }
+                        });
+                    }
+                });
+            } catch (Throwable rejected) {
+                scanning.set(false);
+            }
+        };
+        triggerScanRef[0] = triggerScan;
+
+        TextView tvMasterSub = (TextView) swMaster.getTag();
+        swMaster.setOnCheckedChangeListener((btn, checked) -> {
+            LibraryPowerManager.setEnabled(activity, checked);
+            if (tvMasterSub != null) {
+                tvMasterSub.setText(LibraryPowerManager.getSummary(activity));
+            }
+            if (onUpdated != null) {
+                onUpdated.run();
+            }
+            if (checked) {
+                triggerScan.run();
+            } else {
+                scanRef.set(null);
+                btnExportPill.setEnabled(false);
+                btnExportPill.setAlpha(0.45f);
+                tvViewsBody.setText("Off — stock Google Photos library. Enable Library Power above to run a read-only local scan.");
+                tvDriftBody.setText("Enable Library Power above to preview >24h filename & Takeout capture-date drift (read-only).");
+            }
+        });
 
         btnExportPill.setOnClickListener(v -> {
+            if (!LibraryPowerManager.isEnabled(activity)) {
+                Toast.makeText(activity, "Enable Library Power first", Toast.LENGTH_SHORT).show();
+                return;
+            }
             LibraryPowerManager.ScanResult current = scanRef.get();
             if (current == null) {
                 Toast.makeText(activity, "Scan still in progress — please wait", Toast.LENGTH_SHORT).show();
@@ -128,35 +210,45 @@ public final class LibraryPowerScreen {
             btnExportPill.setAlpha(0.65f);
             Context appCtx = activity.getApplicationContext();
 
-            new Thread(() -> {
-                File exported = LibraryPowerManager.saveManifestToPrivateDir(appCtx, current.records);
-                mainHandler.post(() -> {
-                    exporting.set(false);
-                    if (dismissed.get() || activity.isFinishing() || activity.isDestroyed()) {
-                        return;
-                    }
-                    btnExportPill.setText("Export Manifest");
-                    btnExportPill.setAlpha(1.0f);
-                    if (exported != null) {
-                        String clipSummary = "GPhotos Ultimate Manifest v" + LibraryDateParser.MANIFEST_VERSION
-                                + " | items=" + current.summary.totalItems
-                                + " | driftedDates=" + current.summary.driftedDateCount
-                                + " | path=" + exported.getAbsolutePath();
-                        ClipboardManager cm = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
-                        if (cm != null) {
-                            cm.setPrimaryClip(ClipData.newPlainText("GPhotos Ultimate Library Manifest", clipSummary));
-                        }
-                        tvManifestSub.setText("Saved: " + exported.getName()
-                                + "\nPath: " + exported.getAbsolutePath()
-                                + "\nSummary & path copied to clipboard.");
-                        Toast.makeText(activity,
-                                "Manifest exported (" + current.summary.totalItems + " items) & copied to clipboard",
-                                Toast.LENGTH_LONG).show();
-                    } else {
-                        Toast.makeText(activity, "Failed to save library manifest", Toast.LENGTH_SHORT).show();
+            try {
+                executor.execute(() -> {
+                    File exported = null;
+                    try {
+                        exported = LibraryPowerManager.saveManifestToPrivateDir(appCtx, current.records);
+                    } finally {
+                        final File finalExported = exported;
+                        mainHandler.post(() -> {
+                            exporting.set(false);
+                            if (dismissed.get() || activity.isFinishing() || activity.isDestroyed()) {
+                                return;
+                            }
+                            btnExportPill.setText("Export Manifest");
+                            btnExportPill.setAlpha(LibraryPowerManager.isEnabled(activity) ? 1.0f : 0.45f);
+                            if (finalExported != null) {
+                                String clipSummary = "GPhotos Ultimate Manifest v" + LibraryDateParser.MANIFEST_VERSION
+                                        + " | items=" + current.summary.totalItems
+                                        + " | driftedDates=" + current.summary.driftedDateCount
+                                        + " | path=" + finalExported.getAbsolutePath();
+                                ClipboardManager cm = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
+                                if (cm != null) {
+                                    cm.setPrimaryClip(ClipData.newPlainText("GPhotos Ultimate Library Manifest", clipSummary));
+                                }
+                                tvManifestSub.setText("Saved: " + finalExported.getName()
+                                        + "\nPath: " + finalExported.getAbsolutePath()
+                                        + "\nSummary & path copied to clipboard.");
+                                Toast.makeText(activity,
+                                        "Manifest exported (" + current.summary.totalItems + " items) & copied to clipboard",
+                                        Toast.LENGTH_LONG).show();
+                            } else {
+                                Toast.makeText(activity, "Failed to save library manifest", Toast.LENGTH_SHORT).show();
+                            }
+                        });
                     }
                 });
-            }, "MorpheLibraryManifestExport").start();
+            } catch (Throwable rejected) {
+                exporting.set(false);
+                btnExportPill.setText("Export Manifest");
+            }
         });
 
         Dialog dialog = PhenotypeFlagManager.createM3ActionDialog(
@@ -164,25 +256,22 @@ public final class LibraryPowerScreen {
                 "Library Power",
                 scroll,
                 "Rescan",
-                () -> showLibraryPowerDialog(activity, effectiveTheme, onUpdated)
+                () -> {
+                    if (!LibraryPowerManager.isEnabled(activity)) {
+                        Toast.makeText(activity, "Enable Library Power to scan", Toast.LENGTH_SHORT).show();
+                    }
+                    showLibraryPowerDialog(activity, effectiveTheme, onUpdated);
+                }
         );
-        dialog.setOnDismissListener(d -> dismissed.set(true));
+        dialog.setOnDismissListener(d -> {
+            dismissed.set(true);
+            executor.shutdownNow();
+        });
         dialog.show();
 
-        // Async live read-only scan on open
-        Context appCtx = activity.getApplicationContext();
-        new Thread(() -> {
-            LibraryPowerManager.ScanResult result = LibraryPowerManager.scanLocalLibrary(appCtx);
-            mainHandler.post(() -> {
-                if (dismissed.get() || activity.isFinishing() || activity.isDestroyed()) {
-                    return;
-                }
-                scanRef.set(result);
-                btnExportPill.setAlpha(1.0f);
-                tvViewsBody.setText(formatSmartViewsText(result));
-                tvDriftBody.setText(formatDateDriftPreviewText(result));
-            });
-        }, "MorpheLibraryPowerScan").start();
+        if (initiallyEnabled) {
+            triggerScan.run();
+        }
     }
 
     private static String formatSmartViewsText(LibraryPowerManager.ScanResult result) {
@@ -217,7 +306,7 @@ public final class LibraryPowerScreen {
 
         StringBuilder sb = new StringBuilder();
         sb.append(s.driftedDateCount).append(" item").append(s.driftedDateCount == 1 ? "" : "s")
-                .append(" with >24h capture-date drift (dry-run preview):\n");
+                .append(" with >24h capture-date drift (dry-run preview):");
 
         List<LibraryDateParser.MediaRecord> samples = s.driftedSamples;
         int limit = Math.min(MAX_PREVIEW_DRIFT_EXAMPLES, samples.size());
@@ -227,10 +316,12 @@ public final class LibraryPowerScreen {
                     ? LibraryDateParser.formatUtc(rec.dateTakenMs)
                     : "Missing DATE_TAKEN";
             String parsedStr = rec.parsedDate != null
-                    ? rec.parsedDate.formattedUtc + " [" + rec.parsedDate.source + "]"
+                    ? rec.parsedDate.formattedUtc
                     : "Unknown";
+            String srcLabel = rec.parsedDate != null ? rec.parsedDate.source : "Unknown";
             sb.append("\n• ").append(rec.filename)
-                    .append("\n  ").append(currentStr).append(" → ").append(parsedStr);
+                    .append("\n  ").append(currentStr).append(" → ").append(parsedStr)
+                    .append("\n  Source: ").append(srcLabel);
         }
         if (s.driftedDateCount > limit) {
             sb.append("\n\n+ ").append(s.driftedDateCount - limit)
@@ -239,8 +330,8 @@ public final class LibraryPowerScreen {
         return sb.toString();
     }
 
-    private static void addMasterSwitchRow(Activity activity, LinearLayout parent, float density,
-                                           Theme theme, Runnable onUpdated) {
+    private static Switch addMasterSwitchRow(Activity activity, LinearLayout parent, float density,
+                                             Theme theme, boolean checked) {
         LinearLayout row = new LinearLayout(activity);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -265,14 +356,8 @@ public final class LibraryPowerScreen {
         textCol.addView(tvSub);
 
         Switch sw = new Switch(activity);
-        sw.setChecked(LibraryPowerManager.isEnabled(activity));
-        sw.setOnCheckedChangeListener((btn, checked) -> {
-            LibraryPowerManager.setEnabled(activity, checked);
-            tvSub.setText(LibraryPowerManager.getSummary(activity));
-            if (onUpdated != null) {
-                onUpdated.run();
-            }
-        });
+        sw.setChecked(checked);
+        sw.setTag(tvSub);
         LinearLayout.LayoutParams swLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         swLp.setMargins((int) (10 * density), 0, 0, 0);
@@ -282,6 +367,7 @@ public final class LibraryPowerScreen {
         row.addView(sw);
         row.setOnClickListener(v -> sw.setChecked(!sw.isChecked()));
         parent.addView(row);
+        return sw;
     }
 
     private static LinearLayout createCardContainer(Activity activity, float density, Theme theme) {
