@@ -132,6 +132,18 @@ public final class FullSpeedNetworkService extends Service {
         return null;
     }
 
+    /**
+     * Android 15+ (API 35) {@code dataSync} foreground service 6-hour OS timeout callback:
+     * stop gracefully and re-arm schedule boundary alarm instead of tripping {@code RemoteServiceException}.
+     */
+    public void onTimeout(int startId, int fgsType) {
+        Logger.printInfo(() -> "FullSpeedNetworkService: OS dataSync timeout reached, entering standby");
+        if (FullSpeedNetworkManager.isEnabled(this) && FullSpeedNetworkManager.isScheduleEnabled(this)) {
+            FullSpeedNetworkManager.scheduleNextTransitionAlarm(getApplicationContext());
+        }
+        stopSelf(startId);
+    }
+
     @Override
     public void onDestroy() {
         if (sActiveInstance == this) {
@@ -301,9 +313,14 @@ public final class FullSpeedNetworkService extends Service {
                 ? new Notification.Builder(this, CHANNEL_ID)
                 : new Notification.Builder(this);
 
-        int iconRes = getApplicationInfo() != null && getApplicationInfo().icon != 0
-                ? getApplicationInfo().icon
-                : android.R.drawable.stat_sys_upload_done;
+        // Use a monochrome vector icon so Android 8–16 status bars never render a solid-square silhouette.
+        int iconRes = 0;
+        try {
+            iconRes = getResources().getIdentifier("quantum_gm_ic_cloud_upload_vd_theme_24", "drawable", getPackageName());
+        } catch (Throwable ignored) {}
+        if (iconRes == 0) {
+            iconRes = android.R.drawable.stat_sys_upload_done;
+        }
 
         builder.setSmallIcon(iconRes)
                 .setContentTitle("GPhotos Ultimate • Full-Speed Network")

@@ -1,6 +1,6 @@
 # Architecture
 
-> Applies to `gphotos-ultimate` at bundle version `1.19.0` (four shipped patches). GPL-3.0 derivative of
+> Applies to `gphotos-ultimate` at bundle version `1.0.0` (four shipped patches). GPL-3.0 derivative of
 > `Akash-Sriram/morphe-google-photos` (MGP), itself derived from `RookieEnough/De-Vanced`, built on the
 > Morphe patch engine (`app.morphe:morphe-patcher` 2.0.1, plugin `app.morphe.patches` 2.0.0).
 
@@ -119,6 +119,10 @@ resist the urge to split it.
 | `settings/preference/` | Preference widgets used by the patched preference screen | `AbstractPreferenceFragment`, `ColorPickerPreference`, `ImportExportPreference`, `LogBufferManager` |
 | `patches/` | Feature bodies | `DeviceSpoofHelper`, `PhotosModelSeeder`, `PhenotypeFlagManager`, `PhotosOnlyBackupFilter`, `PhotosTimelineFilter`, `TimelineSqlRewriter`, `LocalCreationDownloader`, `GmsCoreSupportPatch`, `StoryFontResolver` |
 | `patches/backup/` | Backup runtime | `PhotosBackupHelper` (`MORPHE_BACKUP` tag) |
+| `patches/backup/health/` | Backup Health & Ledger (Ultimate) | `BackupHealth`, `BackupFailureParser`, `BackupHealthScreen`, `QuotaLedgerScreen` |
+| `patches/network/` | Full-Speed Background Network Engine (Ultimate) | `FullSpeedNetworkManager`, `FullSpeedNetworkService`, `FullSpeedNetworkScreen`, `FullSpeedSchedule`, `FullSpeedScheduleReceiver` |
+| `patches/comfort/` | Comfort & Cleanup declutter layer (Ultimate) | `ComfortCleanup`, `ComfortCleanupScreen` |
+| `patches/developer/` | Flag Snapshots & Diff (Ultimate) | `FlagSnapshotCodec`, `FlagSnapshotManager`, `FlagSnapshotScreen` |
 | `patches/flags/` | Flag data + GMS flag client | `PhotoFlagsRegistry`, `GmsFlagsApiClient` |
 | `patches/toolkit/` | Native toolkit + resolver chain | see §4 |
 | `requests/` | Media/export/permission plumbing | `MediaExport`, `ExportSafety`, `AllFilesPermission`, `TrustedGoogleMedia`, `Route`, `Requester` |
@@ -138,16 +142,21 @@ Static initialisers in the extension run from these two call sites. New runtime 
 called from a feature body already reached from here — do not invent a third entry point without updating
 `scripts/verify-bindings.sh` (`REQUIRED_BINDINGS`).
 
-The same patch adds a manifest provider:
+The same patch adds three non-exported manifest components (plus deduplicated standard network/foreground permissions):
 
 ```xml
 <provider android:name="app.morphe.extension.shared.diagnostics.DiagnosticProvider"
           android:authorities="<package>.morphe.diagnostics"
           android:exported="false"
           android:grantUriPermissions="true"/>
+<service  android:name="app.morphe.extension.shared.patches.network.FullSpeedNetworkService"
+          android:exported="false"
+          android:foregroundServiceType="dataSync"/>
+<receiver android:name="app.morphe.extension.shared.patches.network.FullSpeedScheduleReceiver"
+          android:exported="false"/>
 ```
 
-Non-exported by construction. Any future companion API keeps that property and binds to loopback only.
+Non-exported by construction. `FullSpeedNetworkService` is `START_NOT_STICKY`, promotes itself in `onCreate()`, and prefers foreground `startService()` with `IllegalStateException` fallback to `startForegroundService()` to prevent Android 8–15 cold-start `RemoteServiceException` timeouts. Any future companion API keeps the non-exported / loopback-only property.
 
 ### 3.4 Settings runtime (why sections are live)
 
@@ -161,16 +170,19 @@ section master switch is off.
 
 | # | Section | Anchor |
 |:--:|---|---|
-| 0 | Overview banner card | before all sections |
+| 0 | Overview banner card | before all sections (live Backup, Speed & Toolkit chips) |
 | 1 | Backup & Storage | first `createSectionHeader` block |
-| 2 | Timeline & Photos View | after Backup & Storage |
-| 3 | Interface & Navigation | after Timeline |
-| 4 | Flags & Experiments | after Interface |
-| 5 | Toolkit & Media Management | after Flags |
-| 6 | On-Device AI & Models | after Toolkit |
-| 7 | Diagnostics & Logs | after AI |
-| 8 | Creations Registry | after Diagnostics |
-| 9 | About Morphe | last |
+| 2 | Network & Transfer Speed | opt-in Full-Speed Background Network + Schedule & Guards |
+| 3 | Backup Health | opt-in Backup errors console + Pipeline & Storage Ledger |
+| 4 | Comfort & Cleanup | opt-in Quiet Google Photos declutter dialog (7 filters) |
+| 5 | Timeline & Photos View | device folder timeline filter |
+| 6 | Interface & Navigation | Floating Menu Bar style |
+| 7 | Flags & Experiments | Flag Manager, Curated Presets, Flag Snapshots & Diff, Reset |
+| 8 | Toolkit & Media Management | Native Toolkit + Cache Cleaner |
+| 9 | On-Device AI & Models | AI & ML Model Manager |
+| 10 | Diagnostics & Logs | Diagnostics Viewer & Session Logs |
+| 11 | Creations Registry | MFY exported creations ledger |
+| 12 | About Morphe | last |
 
 ---
 
@@ -217,10 +229,7 @@ it to the binding patch.
 | `scripts/align-toolkit.sh` | Wrapper: compiles the aligner against cached `smali-dexlib2` + `guava` jars, runs it on a target APK, `--version-only` mode for quick version checks |
 | `scripts/verify-bindings.sh` | Runs the built `.mpp` through `morphe-cli` against a set of stock APKs, asserts every `REQUIRED_BINDINGS` line is present, rejects `null` bindings and any `WARNING:`/`ERROR:`/`Exception` line |
 
-`verify-bindings.sh` is the highest-value gate in the repo. It is also currently non-portable: it defaults
-`MORPHE_CLI` to `/home/akashsriram/Projects/Morphe/scripts/morphe-cli.sh` and stock APKs to
-`/home/akashsriram/Projects/Morphe/stock_apks/`. Both must become env vars with repo-relative fallbacks
-before it can gate CI (see MASTER_PLAN gate G4).
+`verify-bindings.sh` is the highest-value gate in the repo. It reads `MORPHE_CLI` and `STOCK_APK_DIR` from the environment with repo-relative defaults (`stock_apks/`), runs automatically in CI when a stock APK is mounted, and runs on every Colab E2E factory execution against Google Photos `8.0.0.1011730683` and `8.3.0.1032258758`.
 
 ---
 

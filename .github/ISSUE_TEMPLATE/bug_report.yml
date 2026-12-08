@@ -6,11 +6,11 @@ body:
   - type: markdown
     attributes:
       value: |
-        # Morphe Patches Bug Report
+        # GPhotos Ultimate Bug Report
 
         Before creating a new bug report, please ensure:
-        - You are using the latest **[Morphe MicroG-RE](https://github.com/MorpheApp/MicroG-RE/releases)**. Official ReVanced GmsCore is **not supported** and causes map crashes (Issue #67).
-        - **Do not submit a duplicate bug report**: Search for existing bug reports [here](https://github.com/Akash-Sriram/morphe-google-photos/issues?q=is%3Aissue).
+        - You are using the latest **[Morphe MicroG-RE](https://github.com/MorpheApp/MicroG-RE/releases)**. Official ReVanced GmsCore is **not supported** and causes map crashes.
+        - **Do not submit a duplicate bug report**: Search for existing bug reports [here](https://github.com/mjyoke1111/gphotos-ultimate/issues?q=is%3Aissue).
 
   - type: dropdown
     id: gmscore_source
@@ -31,8 +31,8 @@ body:
     id: environment
     attributes:
       label: Device & Version Information
-      description: Please list your device model, Android OS version, Photos app version, and Morphe patches version.
-      placeholder: "Device: Galaxy S24 / POCO F1 | Android OS: 15 / 16 / 17 | Photos: 7.99.0 | Morphe Patches: 1.17.9"
+      description: Please list your device model, Android OS version, Google Photos version, and GPhotos Ultimate bundle version.
+      placeholder: "Device: Pixel 8 / Galaxy S24 | Android OS: 14 / 15 | Photos: 8.0.0.1011730683 | Bundle: v1.0.0"
     validations:
       required: true
 
