@@ -35,6 +35,7 @@ BRANCH = os.environ.get("BRANCH", "feat/v1.1-ultimate-suite")
 TARGET_VER = os.environ.get("TARGET_VERSION", "8.0.0.1011730683")
 REPO = os.environ.get("REPO", "mjyoke1111/gphotos-ultimate")
 BUILD_VERSION = os.environ.get("BUILD_VERSION", "").strip()
+SKIP_BUILD = os.environ.get("SKIP_BUILD", "0") == "1"
 
 os.environ["ANDROID_HOME"] = SDK
 os.environ["ANDROID_SDK_ROOT"] = SDK
@@ -76,174 +77,184 @@ def adb(cmd, check=False, timeout=120):
 t0 = time.time()
 print(f"=== GPHOTOS ULTIMATE v1.1.0 BUILD + 24-POINT E2E ({BRANCH} x {TARGET_VER}) ===", flush=True)
 
-# ─── PHASE 0: Parallel downloads + SDK + repo clone ──────────────────────────
-sh("apt-get update -qq >/dev/null 2>&1 || true")
-sh("DEBIAN_FRONTEND=noninteractive apt-get install -y -qq openjdk-17-jdk-headless unzip curl jq "
-   "libpulse0 libnss3 libgl1 libxcomposite1 libxcursor1 libxi6 libxtst6 libasound2t64 "
-   ">/dev/null 2>&1 || true")
+# ─── PHASE 0-2: Build, Verify Bindings, Patch & Boot Emulator ────────────────
+if not SKIP_BUILD:
+    sh("apt-get update -qq >/dev/null 2>&1 || true")
+    sh("DEBIAN_FRONTEND=noninteractive apt-get install -y -qq openjdk-17-jdk-headless unzip curl jq "
+       "libpulse0 libnss3 libgl1 libxcomposite1 libxcursor1 libxi6 libxtst6 libasound2t64 "
+       ">/dev/null 2>&1 || true")
 
-STOCK_APK = f"{STOCK}/com.google.android.apps.photos_{TARGET_VER}.apk"
+    STOCK_APK = f"{STOCK}/com.google.android.apps.photos_{TARGET_VER}.apk"
 
-downloads = [
-    ("git-clone", f"rm -rf {WORK} && git clone --depth 1 -b {BRANCH} https://mjyoke1111:{TOKEN}@github.com/{REPO}.git {WORK}"),
-]
-if not os.path.exists(f"{SDK}/cmdline-tools/latest/bin/sdkmanager"):
-    downloads.append(("cmdline-tools", "curl -fsSL -o /tmp/cmdline.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip"))
-if not os.path.exists(f"{TOOLS}/morphe-cli.jar"):
-    downloads.append(("morphe-cli", f"curl -fsSL -o {TOOLS}/morphe-cli.jar https://github.com/MorpheApp/morphe-desktop/releases/download/v2.6.3/morphe-desktop-2.6.3-all.jar"))
-if not os.path.exists(f"{TOOLS}/apkeep"):
-    downloads.append(("apkeep", f"curl -fsSL -o {TOOLS}/apkeep https://github.com/EFForg/apkeep/releases/download/1.1.0/apkeep-x86_64-unknown-linux-gnu && chmod +x {TOOLS}/apkeep"))
-if not os.path.exists(f"{APKS}/microg.apk"):
-    downloads.append(("microg", f"curl -fsSL -o {APKS}/microg.apk https://github.com/MorpheApp/MicroG-RE/releases/download/7.5.0/microg-7.5.0.apk"))
+    downloads = [
+        ("git-clone", f"rm -rf {WORK} && git clone --depth 1 -b {BRANCH} https://mjyoke1111:{TOKEN}@github.com/{REPO}.git {WORK}"),
+    ]
+    if not os.path.exists(f"{SDK}/cmdline-tools/latest/bin/sdkmanager"):
+        downloads.append(("cmdline-tools", "curl -fsSL -o /tmp/cmdline.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip"))
+    if not os.path.exists(f"{TOOLS}/morphe-cli.jar"):
+        downloads.append(("morphe-cli", f"curl -fsSL -o {TOOLS}/morphe-cli.jar https://github.com/MorpheApp/morphe-desktop/releases/download/v2.6.3/morphe-desktop-2.6.3-all.jar"))
+    if not os.path.exists(f"{TOOLS}/apkeep"):
+        downloads.append(("apkeep", f"curl -fsSL -o {TOOLS}/apkeep https://github.com/EFForg/apkeep/releases/download/1.1.0/apkeep-x86_64-unknown-linux-gnu && chmod +x {TOOLS}/apkeep"))
+    if not os.path.exists(f"{APKS}/microg.apk"):
+        downloads.append(("microg", f"curl -fsSL -o {APKS}/microg.apk https://github.com/MorpheApp/MicroG-RE/releases/download/7.5.0/microg-7.5.0.apk"))
 
-def run_dl(item):
-    name, cmd = item
-    r = subprocess.run(cmd, shell=True, text=True, capture_output=True, executable="/bin/bash", timeout=300)
-    if r.returncode != 0:
-        raise RuntimeError(f"Download {name} failed: {r.stderr.replace(TOKEN, '***')[:400]}")
-    return f"ok:{name}"
+    def run_dl(item):
+        name, cmd = item
+        r = subprocess.run(cmd, shell=True, text=True, capture_output=True, executable="/bin/bash", timeout=300)
+        if r.returncode != 0:
+            raise RuntimeError(f"Download {name} failed: {r.stderr.replace(TOKEN, '***')[:400]}")
+        return f"ok:{name}"
 
-with concurrent.futures.ThreadPoolExecutor(max_workers=5) as ex:
-    for res in ex.map(run_dl, downloads):
-        print(f"  [dl] {res}", flush=True)
+    with concurrent.futures.ThreadPoolExecutor(max_workers=5) as ex:
+        for res in ex.map(run_dl, downloads):
+            print(f"  [dl] {res}", flush=True)
 
-sdkmanager = f"{SDK}/cmdline-tools/latest/bin/sdkmanager"
-if not os.path.exists(sdkmanager):
-    sh(f"rm -rf /tmp/cmdl && unzip -q /tmp/cmdline.zip -d /tmp/cmdl && "
-       f"mkdir -p {SDK}/cmdline-tools && rm -rf {SDK}/cmdline-tools/latest && "
-       f"mv /tmp/cmdl/cmdline-tools {SDK}/cmdline-tools/latest")
-sh(f"yes | {sdkmanager} --sdk_root={SDK} --licenses >/dev/null 2>&1 || true")
+    sdkmanager = f"{SDK}/cmdline-tools/latest/bin/sdkmanager"
+    if not os.path.exists(sdkmanager):
+        sh(f"rm -rf /tmp/cmdl && unzip -q /tmp/cmdline.zip -d /tmp/cmdl && "
+           f"mkdir -p {SDK}/cmdline-tools && rm -rf {SDK}/cmdline-tools/latest && "
+           f"mv /tmp/cmdl/cmdline-tools {SDK}/cmdline-tools/latest")
+    sh(f"yes | {sdkmanager} --sdk_root={SDK} --licenses >/dev/null 2>&1 || true")
 
-def setup_sdk():
-    if os.path.exists(f"{SDK}/system-images/android-29/default/x86_64") and os.path.exists(f"{SDK}/build-tools/35.0.0/apksigner"):
-        return "sdk-cached"
-    r = subprocess.run(
-        f"{sdkmanager} --sdk_root={SDK} 'platform-tools' 'platforms;android-35' 'build-tools;35.0.0' 'emulator' 'system-images;android-29;default;x86_64'",
-        shell=True, text=True, capture_output=True, executable="/bin/bash", timeout=600
-    )
-    if r.returncode != 0:
-        raise RuntimeError(f"sdkmanager failed: {r.stdout[-500:]} {r.stderr[-500:]}")
-    return "sdk-ready"
+    def setup_sdk():
+        if os.path.exists(f"{SDK}/system-images/android-29/default/x86_64") and os.path.exists(f"{SDK}/build-tools/35.0.0/apksigner"):
+            return "sdk-cached"
+        r = subprocess.run(
+            f"{sdkmanager} --sdk_root={SDK} 'platform-tools' 'platforms;android-35' 'build-tools;35.0.0' 'emulator' 'system-images;android-29;default;x86_64'",
+            shell=True, text=True, capture_output=True, executable="/bin/bash", timeout=600
+        )
+        if r.returncode != 0:
+            raise RuntimeError(f"sdkmanager failed: {r.stdout[-500:]} {r.stderr[-500:]}")
+        return "sdk-ready"
 
-def fetch_stock():
-    if os.path.exists(STOCK_APK) and os.path.getsize(STOCK_APK) > 10_000_000:
-        return f"stock-cached:{os.path.getsize(STOCK_APK)}B"
-    r = subprocess.run(
-        f"{TOOLS}/apkeep -a com.google.android.apps.photos@{TARGET_VER} -d apk-pure "
-        f"-o 'acknowledge_dangers=true,arch=x86_64;arm64-v8a' {STOCK}",
-        shell=True, text=True, capture_output=True, executable="/bin/bash", timeout=600
-    )
-    if r.returncode != 0:
-        raise RuntimeError(f"apkeep failed: {r.stdout[-400:]} {r.stderr[-400:]}")
-    hits = [p for p in glob.glob(f"{STOCK}/*{TARGET_VER}*") if p.endswith(".apk")]
-    if not hits:
-        raise RuntimeError(f"Stock APK missing for {TARGET_VER}")
-    os.rename(hits[0], STOCK_APK)
-    return f"stock-ready:{os.path.getsize(STOCK_APK)}B"
+    def fetch_stock():
+        if os.path.exists(STOCK_APK) and os.path.getsize(STOCK_APK) > 10_000_000:
+            return f"stock-cached:{os.path.getsize(STOCK_APK)}B"
+        r = subprocess.run(
+            f"{TOOLS}/apkeep -a com.google.android.apps.photos@{TARGET_VER} -d apk-pure "
+            f"-o 'acknowledge_dangers=true,arch=x86_64;arm64-v8a' {STOCK}",
+            shell=True, text=True, capture_output=True, executable="/bin/bash", timeout=600
+        )
+        if r.returncode != 0:
+            raise RuntimeError(f"apkeep failed: {r.stdout[-400:]} {r.stderr[-400:]}")
+        hits = [p for p in glob.glob(f"{STOCK}/*{TARGET_VER}*") if p.endswith(".apk")]
+        if not hits:
+            raise RuntimeError(f"Stock APK missing for {TARGET_VER}")
+        os.rename(hits[0], STOCK_APK)
+        return f"stock-ready:{os.path.getsize(STOCK_APK)}B"
 
-with concurrent.futures.ThreadPoolExecutor(max_workers=2) as ex:
-    f_sdk = ex.submit(setup_sdk)
-    f_apk = ex.submit(fetch_stock)
-    print(f"  [par] {f_apk.result()}", flush=True)
-    print(f"  [par] {f_sdk.result()}", flush=True)
+    with concurrent.futures.ThreadPoolExecutor(max_workers=2) as ex:
+        f_sdk = ex.submit(setup_sdk)
+        f_apk = ex.submit(fetch_stock)
+        print(f"  [par] {f_apk.result()}", flush=True)
+        print(f"  [par] {f_sdk.result()}", flush=True)
 
-# ─── PHASE 1: Offline tests + Gradle build ───────────────────────────────────
-os.chdir(WORK)
-sh("git log -1 --oneline")
-sh("sh tests/security/run.sh && sh tests/fixes/run.sh && sh tests/ultimate/run.sh")
-sh(f"rm -f {WORK}/patches/build/libs/patches-*.mpp")
-ver_flag = f" -Pversion={BUILD_VERSION}" if BUILD_VERSION else ""
-sh(f"set -o pipefail && ./gradlew --no-daemon --console=plain :patches:buildAndroid generatePatchesList"
-   f"{ver_flag} -Pgpr.user=mjyoke1111 -Pgpr.key={TOKEN} 2>&1 | tail -18", mask=TOKEN)
+    # ─── PHASE 1: Offline tests + Gradle build ───────────────────────────────────
+    os.chdir(WORK)
+    sh("git log -1 --oneline")
+    sh("sh tests/security/run.sh && sh tests/fixes/run.sh && sh tests/ultimate/run.sh")
+    sh(f"rm -f {WORK}/patches/build/libs/patches-*.mpp")
+    ver_flag = f" -Pversion={BUILD_VERSION}" if BUILD_VERSION else ""
+    sh(f"set -o pipefail && ./gradlew --no-daemon --console=plain :patches:buildAndroid generatePatchesList"
+       f"{ver_flag} -Pgpr.user=mjyoke1111 -Pgpr.key={TOKEN} 2>&1 | tail -18", mask=TOKEN)
 
-mpps = [p for p in glob.glob(f"{WORK}/patches/build/libs/patches-*.mpp")
-        if not p.endswith("-sources.mpp") and not p.endswith("-javadoc.mpp")]
-if not mpps:
-    raise SystemExit("NO_MPP_PRODUCED")
-MPP = sorted(mpps)[-1]
-print(f"BUILT_MPP={MPP} ({os.path.getsize(MPP)}B)", flush=True)
+    mpps = [p for p in glob.glob(f"{WORK}/patches/build/libs/patches-*.mpp")
+            if not p.endswith("-sources.mpp") and not p.endswith("-javadoc.mpp")]
+    if not mpps:
+        raise SystemExit("NO_MPP_PRODUCED")
+    MPP = sorted(mpps)[-1]
+    print(f"BUILT_MPP={MPP} ({os.path.getsize(MPP)}B)", flush=True)
 
-cli = f"{TOOLS}/morphe-cli"
-with open(cli, "w") as f:
-    f.write(f"#!/usr/bin/env bash\nexec {JAVA21}/bin/java -Xms256m -Xmx3072m -jar {TOOLS}/morphe-cli.jar \"$@\"\n")
-os.chmod(cli, 0o755)
+    cli = f"{TOOLS}/morphe-cli"
+    with open(cli, "w") as f:
+        f.write(f"#!/usr/bin/env bash\nexec {JAVA21}/bin/java -Xms256m -Xmx3072m -jar {TOOLS}/morphe-cli.jar \"$@\"\n")
+    os.chmod(cli, 0o755)
 
-# Reuse already-booted emulator on warm Colab VMs; otherwise create AVD + boot in parallel with patching.
-already_booted = adb("shell getprop sys.boot_completed", timeout=20).stdout.strip() == "1"
-if not already_booted:
-    avdmanager = f"{SDK}/cmdline-tools/latest/bin/avdmanager"
-    sh(f"echo no | {avdmanager} create avd --force -n gphotos_api29 "
-       f"-k 'system-images;android-29;default;x86_64' -d pixel_4 2>&1 | tail -2")
-    cfg = os.path.expanduser("~/.android/avd/gphotos_api29.avd/config.ini")
-    with open(cfg, "a") as f:
-        f.write("\nhw.ramSize=3072\nhw.cpu.ncore=4\ndisk.dataPartition.size=4096M\n"
-                "hw.keyboard=yes\nhw.gpu.enabled=yes\nhw.gpu.mode=swiftshader_indirect\n")
-    sh("pkill -9 -f '[q]emu-system' >/dev/null 2>&1 || true", check=False)
-    sh("adb kill-server >/dev/null 2>&1 || true", check=False)
-    sh("adb start-server >/dev/null 2>&1 || true", check=False)
-    sh(f"nohup {SDK}/emulator/emulator -avd gphotos_api29 -no-window -no-audio -no-boot-anim "
-       f"-no-metrics -accel off -gpu swiftshader_indirect -memory 3072 -cores 4 -no-snapshot-save "
-       f"> {BASE}/emulator.log 2>&1 </dev/null &")
+    # Reuse already-booted emulator on warm Colab VMs; otherwise create AVD + boot in parallel with patching.
+    already_booted = adb("shell getprop sys.boot_completed", timeout=20).stdout.strip() == "1"
+    if not already_booted:
+        avdmanager = f"{SDK}/cmdline-tools/latest/bin/avdmanager"
+        sh(f"echo no | {avdmanager} create avd --force -n gphotos_api29 "
+           f"-k 'system-images;android-29;default;x86_64' -d pixel_4 2>&1 | tail -2")
+        cfg = os.path.expanduser("~/.android/avd/gphotos_api29.avd/config.ini")
+        with open(cfg, "a") as f:
+            f.write("\nhw.ramSize=3072\nhw.cpu.ncore=4\ndisk.dataPartition.size=4096M\n"
+                    "hw.keyboard=yes\nhw.gpu.enabled=yes\nhw.gpu.mode=swiftshader_indirect\n")
+        sh("pkill -9 -f '[q]emu-system' >/dev/null 2>&1 || true", check=False)
+        sh("adb kill-server >/dev/null 2>&1 || true", check=False)
+        sh("adb start-server >/dev/null 2>&1 || true", check=False)
+        sh(f"nohup {SDK}/emulator/emulator -avd gphotos_api29 -no-window -no-audio -no-boot-anim "
+           f"-no-metrics -accel off -gpu swiftshader_indirect -memory 3072 -cores 4 -no-snapshot-save "
+           f"> {BASE}/emulator.log 2>&1 </dev/null &")
+    else:
+        print("[warm-vm] Reusing already-booted Android 10 emulator!", flush=True)
+
+    sh(f"MORPHE_CLI={cli} bash {WORK}/scripts/verify-bindings.sh '{MPP}' '{STOCK_APK}'")
+
+    unsigned = f"{APKS}/gphotos-ultimate-{TARGET_VER}-unsigned.apk"
+    aligned = f"{APKS}/gphotos-ultimate-{TARGET_VER}-aligned.apk"
+    signed = f"{APKS}/gphotos-ultimate-{TARGET_VER}-signed.apk"
+    ks = f"{TOOLS}/e2e-debug.keystore"
+    if not os.path.exists(ks):
+        sh(f"keytool -genkeypair -v -keystore '{ks}' -storepass android -keypass android -alias e2e "
+           f"-keyalg RSA -keysize 2048 -validity 10000 -dname 'CN=GPhotosUltimateE2E,O=Morphe,C=US'")
+    sh(f"rm -f '{unsigned}' '{aligned}' '{signed}'")
+    sh(f"set -o pipefail && {cli} patch -f -p '{MPP}' -e 'GmsCore support' --unsigned -o '{unsigned}' '{STOCK_APK}' 2>&1 | tail -5")
+    sh(f"zipalign -f -p 4 '{unsigned}' '{aligned}'")
+    sh(f"apksigner sign --ks '{ks}' --ks-pass pass:android --key-pass pass:android --out '{signed}' '{aligned}'")
+    sh(f"apksigner verify --verbose '{signed}' | head -n 6")
+
+    # Wait for emulator boot
+    booted = False
+    for i in range(90):
+        v = adb("shell getprop sys.boot_completed", timeout=20).stdout.strip()
+        if i % 4 == 0 or v == "1":
+            print(f"[boot {i*5}s] '{v}' (elapsed {int(time.time()-t0)}s)", flush=True)
+        if v == "1":
+            booted = True
+            break
+        time.sleep(5)
+    if not booted:
+        sh(f"tail -n 30 {BASE}/emulator.log", check=False)
+        raise SystemExit("EMULATOR_BOOT_TIMEOUT")
+
+    # ─── PHASE 3: Install MicroG + Patched APK ─────────────────────────────────
+    print("\n=== PHASE 3: Install APKs + Seed Real MediaStore Fixtures ===", flush=True)
+    adb("root", timeout=40)
+    time.sleep(2)
+    adb("wait-for-device", timeout=60)
+    for s in (
+        "shell setprop pm.dexopt.install assume-verified",
+        "shell setprop dalvik.vm.dex2oat-threads 4",
+        "shell settings put secure anr_show_background 0",
+        "shell settings put global show_first_crash_dialog 0",
+        "shell svc wifi enable",
+        "shell cmd uimode night yes",
+        "shell input keyevent KEYCODE_WAKEUP",
+        "shell wm dismiss-keyguard",
+    ):
+        adb(s, timeout=40)
+
+    adb(f"push {APKS}/microg.apk /data/local/tmp/microg.apk", check=True, timeout=300)
+    r_mg = adb("shell pm install -r -g /data/local/tmp/microg.apk", timeout=420)
+    if r_mg.returncode != 0 or "Success" not in r_mg.stdout:
+        raise SystemExit("MICROG_INSTALL_FAILED")
+    adb("shell rm -f /data/local/tmp/microg.apk", timeout=40)
+
+    adb(f"push '{signed}' /data/local/tmp/gphotos.apk", check=True, timeout=420)
+    r_gp = adb("shell pm install -r -g /data/local/tmp/gphotos.apk", timeout=600)
+    if r_gp.returncode != 0 or "Success" not in r_gp.stdout:
+        raise SystemExit("GPHOTOS_INSTALL_FAILED")
+    adb("shell rm -f /data/local/tmp/gphotos.apk", timeout=40)
 else:
-    print("[warm-vm] Reusing already-booted Android 10 emulator!", flush=True)
+    print("[skip-build] Using already-installed patched APK & booted emulator!", flush=True)
+    adb("root", timeout=40)
+    adb("wait-for-device", timeout=60)
+    adb("shell svc wifi enable", timeout=40)
+    adb("shell cmd uimode night yes", timeout=40)
+    adb("shell input keyevent KEYCODE_WAKEUP", timeout=40)
+    adb("shell wm dismiss-keyguard", timeout=40)
 
-sh(f"MORPHE_CLI={cli} bash {WORK}/scripts/verify-bindings.sh '{MPP}' '{STOCK_APK}'")
-
-unsigned = f"{APKS}/gphotos-ultimate-{TARGET_VER}-unsigned.apk"
-aligned = f"{APKS}/gphotos-ultimate-{TARGET_VER}-aligned.apk"
-signed = f"{APKS}/gphotos-ultimate-{TARGET_VER}-signed.apk"
-ks = f"{TOOLS}/e2e-debug.keystore"
-if not os.path.exists(ks):
-    sh(f"keytool -genkeypair -v -keystore '{ks}' -storepass android -keypass android -alias e2e "
-       f"-keyalg RSA -keysize 2048 -validity 10000 -dname 'CN=GPhotosUltimateE2E,O=Morphe,C=US'")
-sh(f"rm -f '{unsigned}' '{aligned}' '{signed}'")
-sh(f"set -o pipefail && {cli} patch -f -p '{MPP}' -e 'GmsCore support' --unsigned -o '{unsigned}' '{STOCK_APK}' 2>&1 | tail -5")
-sh(f"zipalign -f -p 4 '{unsigned}' '{aligned}'")
-sh(f"apksigner sign --ks '{ks}' --ks-pass pass:android --key-pass pass:android --out '{signed}' '{aligned}'")
-sh(f"apksigner verify --verbose '{signed}' | head -n 6")
-
-# Wait for emulator boot
-booted = False
-for i in range(90):
-    v = adb("shell getprop sys.boot_completed", timeout=20).stdout.strip()
-    if i % 4 == 0 or v == "1":
-        print(f"[boot {i*5}s] '{v}' (elapsed {int(time.time()-t0)}s)", flush=True)
-    if v == "1":
-        booted = True
-        break
-    time.sleep(5)
-if not booted:
-    sh(f"tail -n 30 {BASE}/emulator.log", check=False)
-    raise SystemExit("EMULATOR_BOOT_TIMEOUT")
-
-# ─── PHASE 3: Install MicroG + Patched APK + Seed REAL MediaStore fixtures ───
-print("\n=== PHASE 3: Install APKs + Seed Real MediaStore Fixtures ===", flush=True)
-adb("root", timeout=40)
-time.sleep(2)
-adb("wait-for-device", timeout=60)
-for s in (
-    "shell setprop pm.dexopt.install assume-verified",
-    "shell setprop dalvik.vm.dex2oat-threads 4",
-    "shell settings put secure anr_show_background 0",
-    "shell settings put global show_first_crash_dialog 0",
-    "shell svc wifi enable",
-    "shell cmd uimode night yes",
-    "shell input keyevent KEYCODE_WAKEUP",
-    "shell wm dismiss-keyguard",
-):
-    adb(s, timeout=40)
-
-adb(f"push {APKS}/microg.apk /data/local/tmp/microg.apk", check=True, timeout=300)
-r_mg = adb("shell pm install -r -g /data/local/tmp/microg.apk", timeout=420)
-if r_mg.returncode != 0 or "Success" not in r_mg.stdout:
-    raise SystemExit("MICROG_INSTALL_FAILED")
-adb("shell rm -f /data/local/tmp/microg.apk", timeout=40)
-
-adb(f"push '{signed}' /data/local/tmp/gphotos.apk", check=True, timeout=420)
-r_gp = adb("shell pm install -r -g /data/local/tmp/gphotos.apk", timeout=600)
-if r_gp.returncode != 0 or "Success" not in r_gp.stdout:
-    raise SystemExit("GPHOTOS_INSTALL_FAILED")
-adb("shell rm -f /data/local/tmp/gphotos.apk", timeout=40)
 adb(f"shell pm clear {PKG}", timeout=60)
 for perm in (
     "android.permission.READ_EXTERNAL_STORAGE",
@@ -433,10 +444,15 @@ record("Stock-first: FullSpeed service OFF by default",
 
 print("\n--- 5: Morphe Settings top ---", flush=True)
 adb(f"shell am start -W -n {PKG}/com.google.android.apps.photos.settings.InternalActivity", timeout=180)
-time.sleep(8)
-ui = dump_ui()
-ok_ui = all(s in ui for s in ("Morphe Settings", "Full-Speed Background Network", "Backup Health"))
-record("Morphe Settings renders Ultimate sections", ok_ui, "title+speed+health")
+ui = ""
+for _ in range(7):
+    time.sleep(5)
+    ui = dump_ui()
+    if "Morphe Settings" in ui and "Full-Speed Background Network" in ui:
+        break
+ver_ok = (not BUILD_VERSION) or (f"v{BUILD_VERSION}" in ui)
+ok_ui = all(s in ui for s in ("Morphe Settings", "Full-Speed Background Network", "Backup Health")) and ver_ok
+record("Morphe Settings renders Ultimate sections", ok_ui, f"title+speed+health+ver({ver_ok})")
 shot("emu-02-settings-top.png")
 
 print("\n--- 6/7/8: schedule dialog + Boost 1h + Stop Boost action ---", flush=True)

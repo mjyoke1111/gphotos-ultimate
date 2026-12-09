@@ -1772,15 +1772,15 @@
           <a class="btn btn--primary" href="https://morphe.software/add-source?github=mjyoke1111/gphotos-ultimate&amp;name=GPhotos%20Ultimate">
             Add to Morphe
           </a>
-          <a id="download-mpp-btn" class="btn btn--secondary" href="https://github.com/mjyoke1111/gphotos-ultimate/releases/download/v1.0.0/patches-1.0.0.mpp">
-            Download patches-1.0.0.mpp
+          <a id="download-mpp-btn" class="btn btn--secondary" href="https://github.com/mjyoke1111/gphotos-ultimate/releases/download/v1.1.0/patches-1.1.0.mpp">
+            Download patches-1.1.0.mpp
           </a>
         </div>
 
         <div class="release-stage" aria-label="Latest release metadata and checksum verification">
           <div class="release-meta-row">
             <div class="release-meta-primary">
-              <a id="release-version-link" class="release-version-link" href="https://github.com/mjyoke1111/gphotos-ultimate/releases/tag/v1.0.0" target="_blank" rel="noopener noreferrer">v1.0.0</a>
+              <a id="release-version-link" class="release-version-link" href="https://github.com/mjyoke1111/gphotos-ultimate/releases/tag/v1.1.0" target="_blank" rel="noopener noreferrer">v1.1.0</a>
               <span id="release-date" class="release-meta-muted">Released 2026-12-08</span>
               <span id="release-source" class="release-meta-muted">Google Photos 8.0.0.1011730683 stable (+ 8.1 to 8.3 experimental)</span>
             </div>
@@ -1788,7 +1788,7 @@
           </div>
 
           <div class="checksum-row">
-            <pre class="checksum-pre"><code id="sha256-snippet"><span class="checksum-prompt">$ </span>curl -fsSLO https://github.com/mjyoke1111/gphotos-ultimate/releases/download/v1.0.0/patches-1.0.0.mpp &amp;&amp; curl -fsSLO https://github.com/mjyoke1111/gphotos-ultimate/releases/download/v1.0.0/SHA256SUMS &amp;&amp; sha256sum -c SHA256SUMS</code></pre>
+            <pre class="checksum-pre"><code id="sha256-snippet"><span class="checksum-prompt">$ </span>curl -fsSLO https://github.com/mjyoke1111/gphotos-ultimate/releases/download/v1.1.0/patches-1.1.0.mpp &amp;&amp; curl -fsSLO https://github.com/mjyoke1111/gphotos-ultimate/releases/download/v1.1.0/SHA256SUMS &amp;&amp; sha256sum -c SHA256SUMS</code></pre>
             <button id="copy-sha-btn" class="copy-btn" type="button" aria-label="Copy SHA-256 verification command">
               Copy command
             </button>
@@ -1857,21 +1857,21 @@
         <div class="section-head">
           <h2 class="section-title">Daily-driver controls that stay out of your way</h2>
           <p class="section-desc">
-            GPhotos Ultimate keeps 100% of Morphe Google Photos (MGP) intact across four consolidated patches and adds five opt-in capabilities inside Material 3 Morphe Settings.
+            GPhotos Ultimate keeps 100% of Morphe Google Photos (MGP) intact across four consolidated patches and adds seven opt-in capabilities inside Material 3 Morphe Settings.
           </p>
         </div>
 
         <div class="engine-grid">
           <article class="engine-panel engine-panel--featured">
             <div>
-              <h3>Full-Speed Background Network</h3>
+              <h3>Full-Speed Background Network v2</h3>
               <p>
-                Eliminates Android App Standby, Doze throttling, and Wi-Fi Power-Save Mode slowdown when Google Photos leaves the foreground or the screen turns off, while protecting battery and device thermals.
+                Eliminates Android App Standby, Doze throttling, and Wi-Fi Power-Save Mode slowdown when Google Photos leaves the foreground or the screen turns off — now with one-tap 1h/3h Timed Boost, an interactive Stop Boost notification action, and peak TrafficStats telemetry.
               </p>
               <p class="engine-meta" style="margin-top: 14px;">Default: OFF · Foreground DataSync service (notification id 49102)</p>
             </div>
             <ul class="engine-specs">
-              <li><strong>Crash-free promotion:</strong> Non-exported <code>FullSpeedNetworkService</code> with <code>START_NOT_STICKY</code> and Android 15 <code>onTimeout</code> safety.</li>
+              <li><strong>Crash-free promotion:</strong> Non-exported <code>FullSpeedNetworkService</code> with <code>START_NOT_STICKY</code>, broadcast Stop Boost action, and Android 15–16 <code>onTimeout</code> safety.</li>
               <li><strong>Hardware locks:</strong> <code>WIFI_MODE_FULL_LOW_LATENCY</code> (API 29+) / <code>HIGH_PERF</code> plus bounded 10-minute <code>PARTIAL_WAKE_LOCK</code> slices.</li>
               <li><strong>Thermal governor:</strong> Pauses locks automatically at battery &gt;= 46.0 C or OS critical status, resuming cleanly below 42.0 C.</li>
             </ul>
@@ -1895,6 +1895,22 @@
 
           <article class="engine-panel">
             <div>
+              <h3>Storage Rescue v1 (Dry-Run Planner)</h3>
+              <p>Strictly read-only quota and verified-space planner over real <code>MediaStore</code> and read-only Photos SQLite: computes clearly labelled <code>estimated</code> savings, enforces a fail-closed keep-recent-originals floor (7d / 30d / 90d / Forever), and protects RAW, HEIC, Motion Photos, and optional videos.</p>
+            </div>
+            <p class="engine-meta">Default: OFF · Always dry-run · Zero file writes</p>
+          </article>
+
+          <article class="engine-panel">
+            <div>
+              <h3>Library Power v1 (Audit and Manifest)</h3>
+              <p>Opt-in Smart Library Views (Screenshots, Messaging Media, Large Videos, Local-Only), &gt;24h capture-date drift preview from filenames and Takeout sidecars, and atomic <code>manifest_version: 1</code> Immich/PhotoPrism JSON export.</p>
+            </div>
+            <p class="engine-meta">Default: OFF · Directory-cached · Read-only</p>
+          </article>
+
+          <article class="engine-panel">
+            <div>
               <h3>Comfort and Cleanup</h3>
               <p>Seven independent, reversible Phenotype declutter switches in a Material 3 sheet: Memories Explore, Photo Puzzle, Create hero banner, Create suggestion chips, Made-For-You promo shelf, Google One avatar ring, and Gemini blue aura ring.</p>
             </div>
@@ -1904,9 +1920,9 @@
           <article class="engine-panel">
             <div>
               <h3>Flag Snapshots and Diff</h3>
-              <p>Captures timestamped JSON snapshots of your Phenotype overrides in app-private storage, computes live diffs with risk tiers (Safe UI, Feature Gate, High Impact), and rolls back in one tap.</p>
+              <p>Captures timestamped JSON snapshots of your Phenotype overrides in app-private storage, computes live diffs with risk tiers (Safe UI, Feature Gate, High Impact), supports validated clipboard JSON export/import, and rolls back in one tap.</p>
             </div>
-            <p class="engine-meta">Local JSON · 1-tap rollback</p>
+            <p class="engine-meta">Local JSON · Clipboard I/O · 1-tap rollback</p>
           </article>
 
           <article class="engine-panel engine-panel--featured" style="border-color: var(--border-hairline); background: var(--bg-surface);">
@@ -1931,7 +1947,7 @@
         <div class="section-head">
           <h2 class="section-title">Test the background network schedule and guards</h2>
           <p class="section-desc">
-            Interactive simulator powered by the exact <code>FullSpeedSchedule</code> overnight wrap-around evaluator and <code>ThermalGovernor</code> hysteresis rules shipped in v1.0.0.
+            Interactive simulator powered by the exact <code>FullSpeedSchedule</code> overnight wrap-around evaluator and <code>ThermalGovernor</code> hysteresis rules shipped in v1.1.0.
           </p>
         </div>
 
@@ -2190,12 +2206,36 @@
           <button class="shot-trigger" type="button" data-shot-index="5" aria-label="Open Flag Snapshots and Diff full resolution screenshot">
             <div class="phone-frame">
               <div class="phone-screen">
-                <img src="assets/screenshots/emu-07-flag-snapshots.png" alt="Flag Snapshots and Diff screen showing timestamped JSON backups, risk tiers, and one-tap restore" width="1080" height="2280" loading="lazy" decoding="async" />
+                <img src="assets/screenshots/emu-07-flag-snapshots.png" alt="Flag Snapshots and Diff screen showing timestamped JSON backups, clipboard import, risk tiers, and one-tap restore" width="1080" height="2280" loading="lazy" decoding="async" />
               </div>
             </div>
             <div class="shot-caption">
               <h3>Flag Snapshots and Diff</h3>
-              <p>Timestamped JSON backups, live diffs with risk tiers, and one-tap restore.</p>
+              <p>Timestamped JSON backups, clipboard import/export, live diffs, and one-tap restore.</p>
+            </div>
+          </button>
+
+          <button class="shot-trigger" type="button" data-shot-index="6" aria-label="Open Storage Rescue v1 full resolution screenshot">
+            <div class="phone-frame">
+              <div class="phone-screen">
+                <img src="assets/screenshots/emu-08-storage-rescue.png" alt="Storage Rescue v1 dry-run quota and verified space planner showing live estimated savings and zero-mutation banner" width="1080" height="2280" loading="lazy" decoding="async" />
+              </div>
+            </div>
+            <div class="shot-caption">
+              <h3>Storage Rescue v1</h3>
+              <p>Read-only dry-run quota planner with estimated savings, keep-recent floor, and RAW/video skip lists.</p>
+            </div>
+          </button>
+
+          <button class="shot-trigger" type="button" data-shot-index="7" aria-label="Open Library Power v1 full resolution screenshot">
+            <div class="phone-frame">
+              <div class="phone-screen">
+                <img src="assets/screenshots/emu-09-library-power.png" alt="Library Power v1 smart library views, filename and Takeout date-drift preview, and v1 manifest export" width="1080" height="2280" loading="lazy" decoding="async" />
+              </div>
+            </div>
+            <div class="shot-caption">
+              <h3>Library Power v1</h3>
+              <p>Smart Views, &gt;24h filename/Takeout capture-date drift preview, and Immich/PhotoPrism v1 JSON manifest.</p>
             </div>
           </button>
         </div>
@@ -2222,7 +2262,7 @@
           </div>
           <div class="arch-layer">
             <h3>Injected Material 3 runtime</h3>
-            <p>Compiled into <code>shared.mpe</code>, hosting Morphe Settings sheets, <code>FullSpeedNetworkService</code>, <code>ThermalGovernor</code>, <code>Backup Health</code>, <code>Comfort &amp; Cleanup</code>, and <code>Flag Snapshots</code>.</p>
+            <p>Compiled into <code>shared.mpe</code>, hosting Morphe Settings sheets, <code>FullSpeedNetworkService</code>, <code>ThermalGovernor</code>, <code>Backup Health</code>, <code>Storage Rescue</code>, <code>Library Power</code>, <code>Comfort &amp; Cleanup</code>, and <code>Flag Snapshots</code>.</p>
           </div>
           <div class="arch-layer">
             <h3>Native Toolkit and GmsCore</h3>
@@ -2243,9 +2283,9 @@
 
         <div class="evidence-grid">
           <div class="evidence-item">
-            <div class="evidence-metric">438 / 438</div>
+            <div class="evidence-metric">531 / 531</div>
             <h3>Offline regression checks</h3>
-            <p>193 security assertions, 154 fix checks plus 5 real SQLite timeline queries, and 86 Ultimate engine, schedule, codec, and cold-start checks on every push.</p>
+            <p>193 security assertions, 154 fix checks plus 5 real SQLite timeline queries, and 179 Ultimate engine, Storage Rescue, Library Power, schedule, codec, and Android 15–16 checks on every push.</p>
           </div>
           <div class="evidence-item">
             <div class="evidence-metric">100%</div>
@@ -2253,9 +2293,9 @@
             <p>Zero warnings or errors via <code>verify-bindings.sh</code> on both <code>8.0.0.1011730683</code> (stable) and <code>8.3.0.1032258758</code> (latest), using Google-signed stock APKs.</p>
           </div>
           <div class="evidence-item">
-            <div class="evidence-metric">38 / 38</div>
+            <div class="evidence-metric">48 / 48</div>
             <h3>Dual-version Android 10 E2E</h3>
-            <p>Verified live on AOSP API 29 with MicroG-RE 7.5.0 using the published <code>patches-1.0.0.mpp</code> against both <code>8.0.0.1011730683</code> (19/19) and <code>8.3.0.1032258758</code> (19/19) — <code>v1.0.0</code> pill, DataSync FGS, WakeLock, unfocused survival, force-stop auto-restore, SQLite ledger, Phenotype writes, and 0 fatal crashes.</p>
+            <p>Verified live on AOSP API 29 with MicroG-RE 7.5.0 and real seeded MediaStore fixtures against both <code>8.0.0.1011730683</code> (24/24) and <code>8.3.0.1032258758</code> (24/24) — <code>v1.1.0</code> pill, Timed Boost 1h + Stop Boost action, DataSync FGS, Storage Rescue dry-run, Library Power smart views + v1 manifest, and 0 fatal crashes.</p>
           </div>
           <div class="evidence-item">
             <div class="evidence-metric">SLSA + SHA</div>
@@ -2280,7 +2320,7 @@
                   <tr>
                     <td><code>8.0.0.1011730683</code></td>
                     <td><strong>Stable anchor</strong></td>
-                    <td>100% patch-time bindings + 19/19 live-release Android 10 emulator E2E verified</td>
+                    <td>100% patch-time bindings + 24/24 live Android 10 emulator E2E verified</td>
                   </tr>
                   <tr>
                     <td><code>8.1.0.1020990585</code> .. <code>8.2.1.1030301731</code></td>
@@ -2290,7 +2330,7 @@
                   <tr>
                     <td><code>8.3.0.1032258758</code></td>
                     <td>Experimental (latest)</td>
-                    <td>100% patch-time bindings + 19/19 live-release Android 10 emulator E2E verified</td>
+                    <td>100% patch-time bindings + 24/24 live Android 10 emulator E2E verified</td>
                   </tr>
                 </tbody>
               </table>
@@ -2301,7 +2341,7 @@
         <div class="section-head" style="margin-top: clamp(48px, 6vw, 72px);">
           <h2 class="section-title">Honest shipped-vs-planned ledger</h2>
           <p class="section-desc">
-            Clear boundary between what ships in v1.0.0 today and roadmap work planned for future minor or major releases.
+            Clear boundary between what ships in v1.1.0 today and roadmap work planned for future minor or major releases.
           </p>
         </div>
 
@@ -2311,7 +2351,7 @@
               <tr>
                 <th scope="col">Section</th>
                 <th scope="col">Status</th>
-                <th scope="col">Shipped in v1.0.0</th>
+                <th scope="col">Shipped in v1.1.0</th>
                 <th scope="col">Planned next</th>
               </tr>
             </thead>
@@ -2319,7 +2359,7 @@
               <tr>
                 <td><strong>Full-Speed Background Network</strong></td>
                 <td><span class="status-cell status-cell--shipped">Shipped</span></td>
-                <td>Foreground <code>dataSync</code> engine, time-window schedule, Wi-Fi and charging guards, <code>ThermalGovernor</code> cut-out, live <code>TrafficStats</code> counters</td>
+                <td>Foreground <code>dataSync</code> engine, 1h/3h Timed Boost, Stop Boost broadcast action, time-window schedule, Wi-Fi/charging guards, <code>ThermalGovernor</code> cut-out, live &amp; peak <code>TrafficStats</code></td>
                 <td>Per-transfer diagnostics (<code>v1.x</code>)</td>
               </tr>
               <tr>
@@ -2335,6 +2375,18 @@
                 <td>Historical quota ledger (<code>v1.x</code>)</td>
               </tr>
               <tr>
+                <td><strong>Storage Rescue</strong></td>
+                <td><span class="status-cell status-cell--shipped">Shipped (v1)</span></td>
+                <td>Strictly read-only dry-run quota &amp; verified-space planner, keep-recent-originals floor, RAW/HEIC/Motion &amp; video skip lists, clipboard report</td>
+                <td>Active Storage Saver re-encode &amp; verified delete execution (<code>v1.2+</code>)</td>
+              </tr>
+              <tr>
+                <td><strong>Library Power</strong></td>
+                <td><span class="status-cell status-cell--shipped">Shipped (v1)</span></td>
+                <td>Smart Library Views, &gt;24h filename/Takeout date-drift preview, atomic <code>manifest_version: 1</code> Immich/PhotoPrism JSON export</td>
+                <td>Live date restore apply, visual cloud dedup &amp; custom saved searches (<code>v1.2+</code>)</td>
+              </tr>
+              <tr>
                 <td><strong>Comfort and Cleanup</strong></td>
                 <td><span class="status-cell status-cell--shipped">Shipped</span></td>
                 <td>Seven reversible Phenotype-backed declutter filters plus one-tap Reset All</td>
@@ -2343,25 +2395,13 @@
               <tr>
                 <td><strong>Flag Snapshots and Diff</strong></td>
                 <td><span class="status-cell status-cell--shipped">Shipped</span></td>
-                <td>Local JSON snapshots, diff with risk tiers, one-tap restore</td>
-                <td>Portable share and import bundles (<code>v1.x</code>)</td>
-              </tr>
-              <tr>
-                <td><strong>Storage Rescue</strong></td>
-                <td><span class="status-cell status-cell--planned">Planned</span></td>
-                <td>Not in v1.0.0</td>
-                <td>Local re-encode to Storage Saver, verified free-up-space (<code>v1.x</code>)</td>
-              </tr>
-              <tr>
-                <td><strong>Library Power</strong></td>
-                <td><span class="status-cell status-cell--planned">Planned</span></td>
-                <td>Not in v1.0.0</td>
-                <td>Smart albums, cloud dedup, Takeout date restorer, migration exporter (<code>v1.x</code>)</td>
+                <td>Local JSON snapshots, validated clipboard JSON export/import, diff with risk tiers, one-tap restore</td>
+                <td>Multi-device profile sync (<code>v1.x</code>)</td>
               </tr>
               <tr>
                 <td><strong>Automation</strong></td>
                 <td><span class="status-cell status-cell--planned">Planned</span></td>
-                <td>Not in v1.0.0</td>
+                <td>Not in v1.1.0</td>
                 <td>Local IF-THIS-THEN rules on new media (<code>v2.x</code>)</td>
               </tr>
             </tbody>
@@ -2405,7 +2445,7 @@
   <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-title" aria-hidden="true">
     <div class="lightbox-dialog">
       <div class="lightbox-top">
-        <span id="lightbox-counter" class="lightbox-counter">1 / 6</span>
+        <span id="lightbox-counter" class="lightbox-counter">1 / 8</span>
         <button id="lightbox-close" class="lightbox-close" type="button" aria-label="Close image viewer">Close (Esc)</button>
       </div>
 
@@ -2544,9 +2584,9 @@
        * 3. Dynamic Release Hydration from patches-bundle.json
        * ------------------------------------------------------------- */
       const FALLBACK_BUNDLE = {
-        version: '1.0.0',
-        created_at: '2026-12-08T20:27:27',
-        download_url: 'https://github.com/mjyoke1111/gphotos-ultimate/releases/download/v1.0.0/patches-1.0.0.mpp'
+        version: '1.1.0',
+        created_at: '2026-12-08T23:30:00',
+        download_url: 'https://github.com/mjyoke1111/gphotos-ultimate/releases/download/v1.1.0/patches-1.1.0.mpp'
       };
 
       const REPO_URL = 'https://github.com/mjyoke1111/gphotos-ultimate';
@@ -2618,7 +2658,7 @@
               return;
             }
           } catch (_) {
-            /* Graceful fallback to next source or static v1.0.0 */
+            /* Graceful fallback to next source or static v1.1.0 */
           }
         }
       }
@@ -2993,7 +3033,17 @@
         {
           src: 'assets/screenshots/emu-07-flag-snapshots.png',
           title: 'Flag Snapshots and Diff',
-          desc: 'Timestamped local JSON snapshots, live diff with risk tiers, and one-tap rollback.'
+          desc: 'Timestamped local JSON snapshots, validated clipboard JSON import/export, live diff with risk tiers, and one-tap rollback.'
+        },
+        {
+          src: 'assets/screenshots/emu-08-storage-rescue.png',
+          title: 'Storage Rescue v1',
+          desc: 'Read-only dry-run quota and verified-space planner with clearly labelled estimated savings, keep-recent floor, and RAW/video skip lists.'
+        },
+        {
+          src: 'assets/screenshots/emu-09-library-power.png',
+          title: 'Library Power v1',
+          desc: 'Smart Library Views, >24h filename and Takeout capture-date drift preview, and atomic Immich/PhotoPrism v1 JSON manifest export.'
         }
       ];
 

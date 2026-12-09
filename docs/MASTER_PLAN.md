@@ -1,6 +1,6 @@
 # Master Plan — gphotos-ultimate
 
-> **Historical bootstrap plan (v0.9 → v1.0.0).** For what actually shipped in `v1.0.0` and live verification evidence, see **[docs/STATUS.md](STATUS.md)**, **[docs/TESTING.md](TESTING.md)**, and **[README.md](../README.md)**. Any unshipped item below (`Storage Rescue`, `Library Power`, `Automation`, item-level Backup Health retry, view-hook upsell suppression) remains **planned for `v1.x` / `v2.x`** and is not claimed as shipped.
+> **Historical bootstrap plan (v0.9 → v1.0.0).** For what actually shipped through `v1.1.0` (including Full-Speed v2, Storage Rescue v1 dry-run planner, Library Power v1 smart views/date-drift/manifest, and Flag Snapshots clipboard import/export) and live verification evidence, see **[docs/STATUS.md](STATUS.md)**, **[docs/TESTING.md](TESTING.md)**, and **[README.md](../README.md)**. Any unshipped item below (active Storage Rescue re-encode/delete execution, live Library Power date-apply/cloud-dedup, `Automation`, item-level Backup Health retry, view-hook upsell suppression) remains **planned for `v1.2+` / `v2.x`** and is not claimed as shipped.
 
 Software-factory plan for the `gphotos-ultimate` patch bundle: what we are building, in what order, with
 which gates, and what "done" means for v1.0.0.

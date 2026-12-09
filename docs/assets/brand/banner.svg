@@ -76,8 +76,8 @@
 
   <!-- Lead Tagline -->
   <text x="66" y="224" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="23" font-weight="500" fill="#E2E8F0">Stock Google Photos by default — unlimited backup out of the box.</text>
-  <text x="66" y="258" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="18.5" fill="#94A3B8">Every Ultimate power tool lives opt-in inside Material 3 Morphe Settings: Full-Speed Background</text>
-  <text x="66" y="286" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="18.5" fill="#94A3B8">Network Engine with scheduling, Backup Health Ledger, Comfort Declutter, Toolkit &amp; Flag Snapshots.</text>
+  <text x="66" y="258" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="18.5" fill="#94A3B8">Every Ultimate power tool lives opt-in inside Material 3 Morphe Settings: Full-Speed v2 Timed</text>
+  <text x="66" y="286" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="18.5" fill="#94A3B8">Boost &amp; Scheduler, Backup Health, Storage Rescue, Library Power, Declutter &amp; Flag Snapshots.</text>
 
   <!-- Feature Pills Row 1 (centered inside symmetric containers) -->
   <g transform="translate(66,324)">
@@ -94,17 +94,17 @@
   <!-- Feature Pills Row 2 (centered inside symmetric containers) -->
   <g transform="translate(66,380)">
     <rect width="244" height="42" rx="12" fill="#162133" stroke="#475569" stroke-opacity="0.7" stroke-width="1.2"/>
-    <text x="122" y="26" text-anchor="middle" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="14.5" font-weight="600" fill="#E2E8F0">Backup Health + Ledger</text>
+    <text x="122" y="26" text-anchor="middle" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="14.5" font-weight="600" fill="#E2E8F0">Storage Rescue Planner</text>
 
     <rect x="258" width="244" height="42" rx="12" fill="#162133" stroke="#475569" stroke-opacity="0.7" stroke-width="1.2"/>
-    <text x="380" y="26" text-anchor="middle" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="14.5" font-weight="600" fill="#E2E8F0">Native Morphe Toolkit</text>
+    <text x="380" y="26" text-anchor="middle" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="14.5" font-weight="600" fill="#E2E8F0">Library Power + Manifest</text>
 
     <rect x="516" width="254" height="42" rx="12" fill="#162133" stroke="#475569" stroke-opacity="0.7" stroke-width="1.2"/>
     <text x="643" y="26" text-anchor="middle" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="14.5" font-weight="600" fill="#E2E8F0">Flag Snapshots &amp; Declutter</text>
   </g>
 
   <!-- Footer Micro-Metrics -->
-  <text x="66" y="472" font-family="DejaVu Sans Mono, monospace" font-size="13.5" fill="#64748B">Targets: Google Photos 8.0.0 – 8.3.0  |  38/38 Dual-Build Live E2E  |  438 Offline Checks</text>
+  <text x="66" y="472" font-family="DejaVu Sans Mono, monospace" font-size="13.5" fill="#64748B">Targets: Google Photos 8.0.0 – 8.3.0  |  48/48 Dual-Build Live E2E  |  531 Offline Checks</text>
 
   <!-- Right Column: Material 3 Morphe Settings Live Card Preview -->
   <g transform="translate(972,46)">
@@ -136,7 +136,7 @@
       <!-- Clean High-Contrast Progress Track + Crisp Label Below -->
       <rect x="20" y="94" width="468" height="7" rx="3.5" fill="#172A40"/>
       <rect x="20" y="94" width="356" height="7" rx="3.5" fill="url(#accentBar)"/>
-      <text x="20" y="120" font-family="DejaVu Sans Mono, monospace" font-size="11.5" font-weight="700" fill="#5EEAD4">WINDOW 23:00 – 07:00  ·  WI-FI ONLY  ·  THERMAL SAFE</text>
+      <text x="20" y="120" font-family="DejaVu Sans Mono, monospace" font-size="11.5" font-weight="700" fill="#5EEAD4">BOOST 1H/3H  ·  WINDOW 23:00–07:00  ·  THERMAL SAFE</text>
     </g>
 
     <!-- Row 2: Backup Health -->
@@ -148,15 +148,15 @@
       <text x="66" y="51" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="12.5" fill="#94A3B8">Classified error console · Local SQLite audit · GmsCore check</text>
     </g>
 
-    <!-- Row 3: Comfort & Flag Snapshots -->
+    <!-- Row 3: Storage Rescue & Library Power -->
     <g transform="translate(28,336)">
       <rect width="246" height="68" rx="16" fill="#111C2F" stroke="#334155" stroke-opacity="0.7"/>
-      <text x="18" y="31" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="14.5" font-weight="700" fill="#F1F5F9">Comfort &amp; Cleanup</text>
-      <text x="18" y="51" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="12" fill="#94A3B8">7 curated declutter filters</text>
+      <text x="18" y="31" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="14.5" font-weight="700" fill="#F1F5F9">Storage Rescue v1</text>
+      <text x="18" y="51" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="12" fill="#94A3B8">Dry-run quota &amp; space audit</text>
 
       <rect x="262" width="246" height="68" rx="16" fill="#111C2F" stroke="#334155" stroke-opacity="0.7"/>
-      <text x="280" y="31" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="14.5" font-weight="700" fill="#F1F5F9">Flag Snapshots &amp; Diff</text>
-      <text x="280" y="51" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="12" fill="#94A3B8">Risk labels + 1-tap rollback</text>
+      <text x="280" y="31" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="14.5" font-weight="700" fill="#F1F5F9">Library Power v1</text>
+      <text x="280" y="51" font-family="Google Sans Text, DejaVu Sans, sans-serif" font-size="12" fill="#94A3B8">Date drift &amp; v1 JSON manifest</text>
     </g>
   </g>
 </svg>
