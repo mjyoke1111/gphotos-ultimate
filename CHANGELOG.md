@@ -1,3 +1,13 @@
+## [1.1.0](https://github.com/mjyoke1111/gphotos-ultimate/compare/v1.0.0...v1.1.0) (2026-12-09)
+
+### ✨ New Features
+
+* **Google Photos:** Full-Speed v2 timed boost & Stop action, Storage Rescue dry-run planner, Library Power smart views & manifest export, and Flag Snapshot JSON import/export ([5208b03](https://github.com/mjyoke1111/gphotos-ultimate/commit/5208b03c07c1f30c0bfa6cbec6557a75d43fc4bc))
+
+### 🐛 Bug Fixes
+
+* **Google Photos:** harden Android 15-16 FGS timeout, timed boost state, clipboard bounds, Storage Rescue & Library Power FUSE/stock-first gates, and nav-bar insets ([af4a9dc](https://github.com/mjyoke1111/gphotos-ultimate/commit/af4a9dc6e02c8a85d317764fe0324e83b271d268))
+
 ## [1.0.0](https://github.com/mjyoke1111/gphotos-ultimate/compare/v0.11.1...v1.0.0) (2026-12-08)
 
 ### ⚠ BREAKING CHANGES
