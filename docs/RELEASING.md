@@ -29,13 +29,14 @@ does and what users have configured*:
 Roadmap anchors:
 
 - **v1.0.0 (shipped)** — first stable: 100% of MGP features + Full-Speed Background Network Engine with scheduler + Backup Health & Pipeline Ledger + Comfort & Cleanup (7 filters) + Flag Snapshots & Diff.
-- **v1.x** — Storage Rescue, Library Power (minor bumps).
+- **v1.1.0 (shipped)** — Full-Speed v2 (`1h`/`3h` Timed Boost + broadcast Stop Boost action + Android 15–16 `onTimeout` hardening), Storage Rescue v1 (read-only dry-run planner), Library Power v1 (smart views, directory-cached Takeout/filename date-drift audit, atomic `manifest_version: 1` JSON export), Flag Snapshots validated clipboard import/export, and Android 6–16 nav-bar insets.
+- **v1.2+** — Storage Rescue v2 (active re-encode + verified delete execution), Library Power v2 (live date restore + visual cloud dedup), Backup Health v2, Comfort & Cleanup v2.
 - **v2.x** — Automation, Developer mode.
 - **v3.x** — Pixelify crossover hook set + companion API.
 
 ### Version baseline (completed at v0.9.0)
 
-This repository forked from MGP `v1.19.x`; the upstream tags were pruned before the `v0.9.0` baseline so `semantic-release` now tracks `v0.9.0` → `v0.10.0` → `v0.11.x` → `v1.0.0` cleanly. Never run `git push --tags` from a clone that fetched `upstream` tags.
+This repository forked from MGP `v1.19.x`; the upstream tags were pruned before the `v0.9.0` baseline so `semantic-release` now tracks `v0.9.0` → `v0.10.0` → `v0.11.x` → `v1.0.0` → `v1.1.0` cleanly. Never run `git push --tags` from a clone that fetched `upstream` tags.
 
 ---
 
