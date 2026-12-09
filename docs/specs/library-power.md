@@ -1,6 +1,6 @@
 # Library Power
 
-> Smart albums and saved searches, visual duplicate finder, in-app date restorer for Takeout-style sidecars, and a full-library exporter with an Immich/PhotoPrism manifest. Ships in v1.x. Default: OFF.
+> Smart Library Views, filename/Takeout capture-date drift preview, and Immich/PhotoPrism `manifest_version: 1` JSON exporter (v1 read-only audit & manifest exporter ships in **v1.1.0**; live date apply, visual cloud dedup, and custom saved searches planned for **v1.2+**). Default: OFF.
 
 ## Problem
 

@@ -12,33 +12,34 @@ Updated at each milestone; automated asset checksums and build provenance live o
 | `v0.10.0` | `main` stable | `patches-0.10.0.mpp`, `SHA256SUMS` | Backup Health v1 (observability). |
 | `v0.11.0` | `main` stable | `patches-0.11.0.mpp`, `SHA256SUMS` | Comfort & Cleanup declutter toggles (4 flag-backed). |
 | `v0.11.1` | `main` stable | `patches-0.11.1.mpp`, `SHA256SUMS` | Honesty pass: README shipped-vs-planned ledger, non-functional retry toggle removed. |
-| `v1.0.0` | `main` stable | `patches-1.0.0.mpp`, `SHA256SUMS`, SLSA provenance | First stable release: Full-Speed Background Network Engine + scheduler, Pipeline & Storage Ledger, Comfort & Cleanup (7 filters), Flag Snapshots & Diff, 100% real-APK bindings (8.0.0 & 8.3.0), 18/18 Android 10 emulator E2E verified, brand & homepage overhaul. |
+| `v1.0.0` | `main` stable | `patches-1.0.0.mpp`, `SHA256SUMS`, SLSA provenance | First stable release: Full-Speed Background Network Engine + scheduler, Pipeline & Storage Ledger, Comfort & Cleanup (7 filters), Flag Snapshots & Diff, 100% real-APK bindings (8.0.0 & 8.3.0), 38/38 dual-build Android 10 emulator E2E verified, brand, GitHub Pages site & homepage overhaul. |
+| `v1.1.0` | `main` stable | `patches-1.1.0.mpp`, `SHA256SUMS`, SLSA provenance | Ultimate Suite v1.1.0: Full-Speed v2 (1h/3h Timed Boost, broadcast Stop Boost notification action, peak TrafficStats, Android 15–16 `onTimeout` hardening), Storage Rescue v1 (read-only dry-run quota & space planner), Library Power v1 (smart views, directory-cached Takeout/filename date-drift audit, atomic `manifest_version: 1` JSON export), Flag Snapshots validated clipboard JSON import/export, system nav-bar insets, 531 offline checks, and 48/48 dual-build Android 10 E2E verified (`8.0.0` + `8.3.0`). |
 
 Version numbers are computed by `semantic-release` from conventional commits since the previous tag.
 `dev` publishes prereleases (`vX.Y.Z-dev.N`), `main` publishes stable releases.
 
 ---
 
-## What shipped in v1.0.0
+## What shipped in v1.1.0
 
-- **Full-Speed Background Network Engine (`OFF` by default):** non-exported `FOREGROUND_SERVICE_TYPE_DATA_SYNC` service (`FullSpeedNetworkService`), `WIFI_MODE_FULL_LOW_LATENCY` / `WIFI_MODE_FULL_HIGH_PERF` + bounded `PARTIAL_WAKE_LOCK`, `AlarmManager` schedule window transitions (`FullSpeedScheduleReceiver`), Wi-Fi & charging guards, `ThermalGovernor` thermal cut-out (≥ 46 °C pause / < 42 °C resume), live kernel `TrafficStats` metering, and cold-start `START_NOT_STICKY` foreground promotion (verified crash-free across force-stop + cold relaunch).
-- **Backup Health & Pipeline Storage Ledger (`OFF` by default):** classified error console over the real `MORPHE_BACKUP` log ring buffer, plus read-only Photos SQLite (`gphotos*.db`) local/cloud ledger and live self-check (spoofed identity, storage policy alignment, GmsCore detection, patch-time Toolkit bindings, Doze exemption, export permissions).
-- **Comfort & Cleanup (`OFF` by default):** dedicated Material 3 declutter sheet with 7 independent, reversible Phenotype filters (`Memories Explore`, `Photo Puzzle`, `Create hero banner`, `Create suggestion chips`, `Made-For-You promo shelf`, `Google One avatar ring`, `Gemini blue aura ring`) + one-tap `Reset All`.
-- **Flag Snapshots & Diff:** timestamped JSON backups in app-private storage, live diff with risk tiers (`Safe UI`, `Feature Gate`, `High Impact`), and one-tap restore.
-- **100% MGP parity:** all 4 consolidated patches (`Morphe Core`, `AMOLED dark theme`, `GmsCore support`, `Custom branding`) targeting Google Photos `8.0.0.1011730683` (stable anchor) through `8.3.0.1032258758` (experimental latest).
+- **Full-Speed Background Network v2 (`OFF` by default):** adds one-tap **Timed Boost (`1h` / `3h`)** with automatic `AlarmManager` expiry shutoff, interactive **"Stop Boost" broadcast action** directly on the ongoing `dataSync` notification (`id=49102`), peak `TrafficStats` throughput & elapsed duration telemetry, consistent expired-boost state handling, and unconditional `stopSelf()` on Android 15–16 `onTimeout`.
+- **Storage Rescue v1 (`OFF` by default, strictly read-only):** dry-run quota & verified-space planner (`StorageRescuePlanner`, `StorageRescueManager`, `StorageRescueScreen`) over real `MediaStore` and read-only `gphotos*.db` — clearly labelled `estimated` Storage Saver savings, policy-aware `RAW/HEIC/Motion` & video skip lists, fail-closed `Keep recent originals` (`7d` / `30d` / `90d` / `Forever`) floor, and clipboard report (zero files modified or deleted).
+- **Library Power v1 (`OFF` by default, strictly read-only):** zero-scan-while-OFF stock-first gate, Smart Library Views (Screenshots, Messaging Media, Large Videos, Local-Only Unbacked-Up), >24h capture-date drift preview from Pixel/Camera/WhatsApp/Screenshot filenames and directory-cached Takeout `.json` sidecars (eliminating per-item FUSE `stat()` overhead on Android 11–16), filtered low-memory SQLite cloud index, and atomic `manifest_version: 1` Immich/PhotoPrism JSON export.
+- **Flag Snapshots v1.1 & UI Polish:** validated clipboard JSON import/export (UTF-8 2 MiB byte cap, label sanitization, `_`-key filtering, zero `content://` UI-thread coercion, RFC 8259 control-char round-trip), vertical fading edge on `QuotaLedgerScreen`, Material 3 pill outlines on schedule presets, and proper system nav-bar `WindowInsets` padding on `MorpheSettingsScreen`.
+- **Carried forward from v1.0.0:** Backup Health console, Pipeline & Storage Ledger, Comfort & Cleanup (7 reversible filters), and 100% MGP parity across Google Photos `8.0.0.1011730683` through `8.3.0.1032258758`.
 
 ---
 
-## Verification ledger — v1.0.0
+## Verification ledger — v1.1.0
 
 | Check | Evidence |
 |---|---|
-| Offline regression suites | **438 / 438 passed** (`tests/security/run.sh`: 193, `tests/fixes/run.sh`: 154 + 5 SQLite timeline assertions, `tests/ultimate/run.sh`: 86) |
+| Offline regression suites | **531 / 531 passed** (`tests/security/run.sh`: 193, `tests/fixes/run.sh`: 154 + 5 SQLite timeline assertions, `tests/ultimate/run.sh`: 179) |
 | Real stock APK verification | Google Photos `8.0.0.1011730683` and `8.3.0.1032258758` acquired and verified against official Google signing certificate |
 | Patch-time symbol bindings | `scripts/verify-bindings.sh` passed **100% bindings, 0 warnings/errors** on both `8.0.0.1011730683` and `8.3.0.1032258758` |
 | Real patched APK signature | `morphe-cli patch` → `zipalign` → `apksigner verify` (APK Signature Scheme v2 + v3) verified cleanly |
-| Android 10 (API 29) Dual-Build Live-Release E2E | **38 / 38 passed** using the exact published `patches-1.0.0.mpp` (`sha256: f6baeea1...`, verified via `sha256sum -c`) on both **`8.0.0.1011730683`** (**19 / 19**, 0 crashes) and **`8.3.0.1032258758`** (**19 / 19**, 0 crashes) via `scripts/e2e/colab_live_release_e2e.py` with MicroG-RE `7.5.0`: stock-first OFF, live `v1.0.0` settings badge, schedule dialog, foreground `dataSync` service + `MorphePhotos:FullSpeedNetwork` WakeLock + monochrome notification `id=49102`, unfocused survival (`KEYCODE_HOME`), `AlarmManager` schedule tick, force-stop + cold-relaunch auto-restore (stable ≥10s), clean disable, Pipeline Ledger (`Pixel XL`, `GmsCore: Detected`, `Toolkit bindings: Bound`), Comfort & Cleanup (`45763041=false` written & reset), Flag Snapshots (`snap_*.json` saved & diffed), and **0 `FATAL EXCEPTION` / `RemoteServiceException` crashes** |
-| Live UI screenshots | 6 fresh `v1.0.0` emulator captures checked into `docs/assets/screenshots/emu-02..07.png` and visually verified |
+| Android 10 (API 29) Dual-Build Live E2E | **48 / 48 passed** on both **`8.0.0.1011730683`** (**24 / 24**, 0 crashes) and **`8.3.0.1032258758`** (**24 / 24**, 0 crashes) via `scripts/e2e/colab_v11_e2e.py` with MicroG-RE `7.5.0` and real seeded `MediaStore` fixtures (`PXL_20230615_143000.jpg`, `Screenshot_20260115-091233.png`, `WhatsApp Images/IMG-20240229-WA0042.jpg`, `RAW_TEST.dng`): stock-first OFF, live `v1.1.0` badge, Timed Boost `1h` + `AlarmManager` shutoff, broadcast `ACTION_STOP_NOW`, foreground `dataSync` service + `WakeLock` + monochrome notification (`49102`), unfocused survival, force-stop cold auto-restore, Pipeline Ledger, Storage Rescue dry-run estimate with zero file mutations, Comfort Phenotype write, Library Power off-gate → smart views (`Screenshots: 1`, `Messaging Media: 1`) + date drift + `manifest_version: 1` JSON export, Flag Snapshots save + clipboard import ready, and **0 `FATAL EXCEPTION` / `RemoteServiceException` crashes** |
+| Live UI screenshots | 8 fresh `v1.1.0` emulator captures checked into `docs/assets/screenshots/emu-02..09.png` and visually verified |
 | Project site & distribution | Live GitHub Pages site (`https://mjyoke1111.github.io/gphotos-ultimate/`), GitHub Discussions, `SECURITY.md`, CI-gated `semantic-release`, `SHA256SUMS`, SLSA provenance attestation, and jsDelivr CDN purge |
 
 Full reproduction commands: [docs/TESTING.md](TESTING.md).
@@ -48,13 +49,13 @@ Full reproduction commands: [docs/TESTING.md](TESTING.md).
 ## Infrastructure note — hosted runners (resolved)
 
 GitHub-hosted `ubuntu-latest` runners run both `CI` and `Release` normally on the public repository.
-The Colab E2E harness ([scripts/e2e/colab_e2e_factory.py](../scripts/e2e/colab_e2e_factory.py)) and Colab release runner (`scripts/colab/release_from_colab.py`) remain available for heavy Android emulator E2E runs and fallback publishing.
+The Colab E2E harnesses ([scripts/e2e/colab_v11_e2e.py](../scripts/e2e/colab_v11_e2e.py), [scripts/e2e/colab_live_release_e2e.py](../scripts/e2e/colab_live_release_e2e.py)) and Colab release runner (`scripts/colab/release_from_colab.py`) remain available for heavy Android emulator E2E runs and fallback publishing.
 
 ---
 
-## Next milestones (`v1.x` / `v2.x`)
+## Next milestones (`v1.2+` / `v2.x`)
 
 1. **Backup Health v2:** item-level failure list + queue retry hooks (`v1.x`).
-2. **Storage Rescue:** on-device re-encode to Storage Saver + verified free-up-space ledger (`v1.x`).
-3. **Library Power:** smart albums, embedding-based cloud dedup, Takeout date restorer, migration exporter (`v1.x`).
+2. **Storage Rescue v2:** active on-device Storage Saver re-encode + verified delete execution with undo (`v1.2+`).
+3. **Library Power v2:** live date-restore apply, embedding-based cloud dedup, and custom saved queries (`v1.2+`).
 4. **Automation:** local IF-THIS-THEN rules on new media (`v2.x`).

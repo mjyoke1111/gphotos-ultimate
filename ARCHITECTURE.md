@@ -1,6 +1,6 @@
 # Architecture
 
-> Applies to `gphotos-ultimate` at bundle version `1.0.0` (four shipped patches). GPL-3.0 derivative of
+> Applies to `gphotos-ultimate` at bundle version `1.1.0` (four shipped patches). GPL-3.0 derivative of
 > `Akash-Sriram/morphe-google-photos` (MGP), itself derived from `RookieEnough/De-Vanced`, built on the
 > Morphe patch engine (`app.morphe:morphe-patcher` 2.0.1, plugin `app.morphe.patches` 2.0.0).
 
@@ -283,12 +283,12 @@ UI; a new patch is required only when a section needs a bytecode surface that is
 
 | Section | Settings insert point | L1 patch surface | L2 home | Binds / consumes | Ships |
 |---|---|---|---|---|---|
-| **Full-Speed Background Network** | after *Backup & Storage* | `SharedExtensionPatch.kt` (non-exported service + receiver + non-dangerous perms) | `patches/network/` | `FullSpeedNetworkService`, `FullSpeedSchedule`, `ThermalGovernor`, `TrafficStats`, `AlarmManager` | **v1.0.0** |
+| **Full-Speed Background Network** | after *Backup & Storage* | `SharedExtensionPatch.kt` (non-exported service + receiver + non-dangerous perms) | `patches/network/` | `FullSpeedNetworkService`, `FullSpeedSchedule`, `ThermalGovernor`, `TrafficStats`, `AlarmManager` (1h/3h Timed Boost + Stop Boost broadcast action) | **v1.0.0 / v1.1.0** |
 | **Backup Health & Pipeline Ledger** | after *Network & Transfer Speed* | reuses `PhotosBackupHelper` + `ToolkitBindings` | `patches/backup/health/` | `MORPHE_BACKUP` log buffer, `QuotaLedgerScreen` (read-only Photos SQLite, GmsCore, Doze) | **v1.0.0** (retry `v1.x`) |
-| **Comfort & Cleanup** | after *Backup Health* | reuses `PhenotypeFlagManager` | `patches/comfort/` | 7 curated Phenotype declutter flags in `ComfortCleanup` + `ComfortCleanupScreen` | **v1.0.0** (upsells `v1.x`) |
-| **Flag Snapshots & Diff** | inside *Flags & Experiments* | reuses `PhenotypeFlagManager` | `patches/developer/` | `FlagSnapshotCodec`, `FlagSnapshotManager`, `FlagSnapshotScreen` | **v1.0.0** |
-| **Storage Rescue** | planned (after *Backup Health*) | planned `googlephotos/misc/storage/` | planned `patches/storage/` | download URL binding, `MediaExport`, `ExportSafety`, re-encode + EXIF path | planned `v1.x` |
-| **Library Power** | planned (after *Toolkit*) | planned `googlephotos/misc/library/` | planned `patches/library/` | `StorageScanner`, `ImageSimilarityEngine`, `DedupBreaker`, `PhotosTimelineFilter` | planned `v1.x` |
+| **Storage Rescue** | after *Backup Health* | reuses `Morphe Core` runtime (zero new permissions) | `patches/storage/` | `StorageRescuePlanner`, `StorageRescueManager`, `StorageRescueScreen` (read-only dry-run quota/space planner) | **v1.1.0** (`v1` dry-run; execution `v1.2+`) |
+| **Comfort & Cleanup** | after *Storage Rescue* | reuses `PhenotypeFlagManager` | `patches/comfort/` | 7 curated Phenotype declutter flags in `ComfortCleanup` + `ComfortCleanupScreen` | **v1.0.0** (upsells `v1.x`) |
+| **Library Power** | after *Timeline & Photos View* | reuses `Morphe Core` runtime (zero new permissions) | `patches/library/` | `LibraryDateParser`, `LibraryPowerManager`, `LibraryPowerScreen` (smart views, directory-cached sidecar/filename date-drift audit, v1 JSON manifest export) | **v1.1.0** (`v1` audit/export; dedup/apply `v1.2+`) |
+| **Flag Snapshots & Diff** | inside *Flags & Experiments* | reuses `PhenotypeFlagManager` | `patches/developer/` | `FlagSnapshotCodec`, `FlagSnapshotManager`, `FlagSnapshotScreen` (validated clipboard JSON export/import) | **v1.0.0 / v1.1.0** |
 | **Automation** | planned (after *Library Power*) | planned `googlephotos/misc/automation/` | planned `patches/automation/` | media insert observer, toolkit action dispatch, dry-run audit log | planned `v2.x` |
 
 Per-section definition of "plugs in": one settings group, one `Fingerprints.kt` (possibly empty for pure

@@ -1,6 +1,6 @@
 # Storage Rescue
 
-> Quota reclaim through quality laddering, plus device space freeing that only deletes after the cloud copy is verified. Ships in v1.x. Default: OFF.
+> Quota reclaim planning and verified space audit (v1 read-only dry-run planner ships in **v1.1.0**; active Storage Saver re-encode and verified delete execution planned for **v1.2+**). Default: OFF.
 
 ## Problem
 

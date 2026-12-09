@@ -1,7 +1,8 @@
 # Testing & verification
 
-Everything in this document is executed by CI or by the reproducible Colab harness that ships in
-[`scripts/e2e/colab_e2e_factory.py`](../scripts/e2e/colab_e2e_factory.py). Nothing here is a
+Everything in this document is executed by CI or by the reproducible Colab harnesses that ship in
+[`scripts/e2e/colab_v11_e2e.py`](../scripts/e2e/colab_v11_e2e.py) and
+[`scripts/e2e/colab_live_release_e2e.py`](../scripts/e2e/colab_live_release_e2e.py). Nothing here is a
 manual "works on my machine" claim.
 
 ---
@@ -12,7 +13,7 @@ manual "works on my machine" claim.
 |---|---|---|
 | Security | `sh tests/security/run.sh` | URL/host allow-listing, redirect handling, diagnostic redaction — 193 assertions, zero network |
 | Fixes | `sh tests/fixes/run.sh` | Timeline SQL rewriting against a real SQLite schema, smali label hygiene, bundle icon, toolkit trash/branding invariants — 154 checks + 5 end-to-end SQLite queries |
-| Ultimate | `sh tests/ultimate/run.sh` | Schedule maths (overnight wrap, 24 h, boundary exclusivity), failure classifier, flag-snapshot codec/diff, settings-hook invariants, cold-start service contract, monochrome FGS icon & Android 15 timeout guard — 86 checks |
+| Ultimate | `sh tests/ultimate/run.sh` | Schedule maths (overnight wrap, 24 h, Timed Boost helpers), failure classifier, Storage Rescue dry-run planner & skip/floor rules, Library Power filename/Takeout parser & manifest v1 JSON, flag-snapshot codec/diff/escaping, settings-hook invariants, cold-start service contract, monochrome FGS icon & Android 15–16 timeout guard — 179 checks |
 
 CI runs all three before the bundle build (`ci.yml → regression`), and the release job refuses to
 publish unless CI is green **for that exact commit**.
@@ -51,13 +52,13 @@ software TCG), installs MicroG-RE and the freshly patched APK, and drives the UI
 
 ```bash
 colab new -s gphotos-e2e --high-mem
-colab exec -s gphotos-e2e -f scripts/e2e/colab_e2e_factory.py \
-  --env "GITHUB_TOKEN=$TOKEN" --env "BRANCH=main" --timeout 0
+colab exec -s gphotos-e2e -f scripts/e2e/colab_v11_e2e.py \
+  --env "GITHUB_TOKEN=$TOKEN" --env "BRANCH=main" --env "TARGET_VERSION=8.0.0.1011730683" --timeout 0
 ```
 
-### The 19 live-release checks (verified on both `8.0.0.1011730683` and `8.3.0.1032258758` = `38 / 38`)
+### The 24 live E2E checks (verified on both `8.0.0.1011730683` and `8.3.0.1032258758` = `48 / 48`)
 
-Run directly against the published GitHub Release `patches-1.0.0.mpp` (`scripts/e2e/colab_live_release_e2e.py`):
+Executed via `scripts/e2e/colab_v11_e2e.py` with real seeded `MediaStore` fixtures (`PXL_20230615_143000.jpg`, `Screenshot_20260115-091233.png`, `WhatsApp Images/IMG-20240229-WA0042.jpg`, `RAW_TEST.dng`):
 
 | # | Check | Assertion |
 |---|---|---|
@@ -65,21 +66,26 @@ Run directly against the published GitHub Release `patches-1.0.0.mpp` (`scripts/
 | 2 | Patched APK installed | `app.morphe.android.apps.photos` present |
 | 3 | Cold launch | `HomeActivity` alive, pid non-empty |
 | 4 | **Stock-first** | `FullSpeedNetworkService` **not** foreground with defaults |
-| 5 | Settings render | Morphe Settings + Full-Speed + Backup Health visible |
-| 6 | Live version pill | Settings header displays `v1.0.0` from published `.mpp` manifest |
-| 7 | Schedule dialog | `Start: 23:00`, `End: 07:00`, guards, presets |
-| 8 | Foreground service | `isForeground=true` for the DataSync service |
-| 9 | Locks + notification | `MorphePhotos:FullSpeedNetwork` WakeLock, monochrome notification `id=49102` |
+| 5 | Settings render | Morphe Settings + live `v1.1.0` badge + Ultimate sections visible |
+| 6 | Schedule & Boost dialog | `Start: 23:00`, `End: 07:00`, guards, presets, `Boost 1h` / `Boost 3h` |
+| 7 | Foreground service | `isForeground=true` for the DataSync service |
+| 8 | Locks + notification + Stop action | `MorphePhotos:FullSpeedNetwork` WakeLock, monochrome notification `id=49102`, `Stop Boost` action |
+| 9 | Timed Boost `1h` persistence | Expiry persisted + `AlarmManager` shutoff registered |
 | 10 | Unfocused survival | service still foreground after `KEYCODE_HOME` |
-| 11 | Live status | settings chip/subtitle reflects `Full Active` |
-| 12 | Schedule window | prefs `1380 → 420` persisted + `AlarmManager` tick registered |
-| 13 | Cold restart | force-stop → relaunch restores the service and stays stable ≥10 s |
-| 14 | Disable | toggling off stops the service and writes `false` |
-| 15 | Pipeline ledger | Pixel spoof + GmsCore detected + bindings bound |
-| 16 | Comfort dialog | all 7 declutter filters rendered cleanly |
-| 17 | Phenotype write | flag `45763041` written `false` |
-| 18 | Flag snapshots | snapshot file written + diff card rendered |
-| 19 | Crash scan | zero `FATAL EXCEPTION` / `RemoteServiceException` in logcat |
+| 11 | Live status chip | settings chip reflects active `Boost 1h` |
+| 12 | Broadcast `ACTION_STOP_NOW` | Stop Boost action stops service & writes `false` cleanly |
+| 13 | Schedule window | prefs `1380 → 420` persisted + `AlarmManager` tick registered |
+| 14 | Cold restart | force-stop → relaunch restores the service and stays stable ≥10 s |
+| 15 | Disable | toggling off stops the service and writes `false` |
+| 16 | Pipeline ledger | Pixel spoof + GmsCore detected + bindings bound |
+| 17 | Storage Rescue dialog | `Always Dry-Run First` banner + `Enable Storage Rescue` master switch + controls |
+| 18 | Storage Rescue dry-run | Real `MediaStore` estimated savings rendered, `Save Policy` persists `enabled=true`, zero file mutations |
+| 19 | Comfort dialog | all 7 declutter filters rendered cleanly |
+| 20 | Phenotype write | flag `45763041` written `false` |
+| 21 | Library Power smart views & drift | Stock-first OFF gate verified → toggle ON scans `Screenshots: 1`, `Messaging Media: 1`, detects `PXL_`/`WA` >24h drift |
+| 22 | Library Power v1 manifest | `Export Manifest` writes valid `manifest_version: 1` JSON containing seeded items |
+| 23 | Flag snapshots + clipboard import | snapshot file written + diff rendered + `Import from Clipboard` ready |
+| 24 | Crash scan | zero `FATAL EXCEPTION` / `RemoteServiceException` in logcat |
 
 Screenshots are captured to `docs/assets/screenshots/` (`emu-*.png`) and the machine-readable report
 to `/content/e2e/e2e_results.json`.
@@ -111,7 +117,7 @@ sh tests/security/run.sh && sh tests/fixes/run.sh && sh tests/ultimate/run.sh
 MORPHE_CLI=... bash scripts/verify-bindings.sh patches/build/libs/patches-*.mpp stock_apks/*.apk
 
 # 4. emulator E2E (Colab)
-colab exec -s gphotos-e2e -f scripts/e2e/colab_e2e_factory.py --timeout 0
+colab exec -s gphotos-e2e -f scripts/e2e/colab_v11_e2e.py --env "GITHUB_TOKEN=$TOKEN" --env "BRANCH=main" --timeout 0
 ```
 
 Exit code `0` means every check in §3 passed; `e2e_results.json` lists each one with its detail
