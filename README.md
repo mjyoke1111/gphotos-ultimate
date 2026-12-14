@@ -11,6 +11,8 @@
 <p>
   <a href="https://github.com/mjyoke1111/gphotos-ultimate/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/mjyoke1111/gphotos-ultimate/ci.yml?branch=main&style=flat-square&label=CI" alt="CI Status" /></a>
   <a href="https://github.com/mjyoke1111/gphotos-ultimate/releases/latest"><img src="https://img.shields.io/github/v/release/mjyoke1111/gphotos-ultimate?style=flat-square&label=release&color=0ea5e9" alt="Latest Release" /></a>
+  <a href="https://github.com/mjyoke1111/gphotos-ultimate/releases"><img src="https://img.shields.io/github/downloads/mjyoke1111/gphotos-ultimate/total?style=flat-square&label=downloads&color=34D399" alt="Total downloads" /></a>
+  <a href="https://github.com/mjyoke1111/gphotos-ultimate/stargazers"><img src="https://img.shields.io/github/stars/mjyoke1111/gphotos-ultimate?style=flat-square&color=FBBF24" alt="Stars" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-22c55e?style=flat-square" alt="License: GPL-3.0" /></a>
   <a href="#-supported-google-photos-versions"><img src="https://img.shields.io/badge/Google%20Photos-8.0.0%20%E2%80%93%208.3.0-2dd4bf?style=flat-square" alt="Supported Google Photos 8.0.0 - 8.3.0" /></a>
   <a href="#-verification--what-it-works-means-here"><img src="https://img.shields.io/badge/live%20E2E-48%2F48%20(8.0%20%2B%208.3)-8b5cf6?style=flat-square" alt="Live Emulator E2E 48/48 Passing" /></a>
@@ -21,6 +23,12 @@
   <a href="https://morphe.software/add-source?github=mjyoke1111/gphotos-ultimate&amp;name=GPhotos%20Ultimate">
     <img src=".github/assets/add-to-morphe.svg" alt="Add GPhotos Ultimate to Morphe Manager" height="44" />
   </a>
+</p>
+
+<p>
+  <a href="https://buymeacoffee.com/mjyoke1111"><img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-FFDD00?style=flat-square&logo=buymeacoffee&logoColor=black" alt="Buy me a coffee" /></a>
+  <a href="https://github.com/mjyoke1111"><img src="https://img.shields.io/badge/GitHub-mjyoke1111-181717?style=flat-square&logo=github&logoColor=white" alt="GitHub" /></a>
+  <a href="https://github.com/mjyoke1111/mjyoke1111-morphe-patches"><img src="https://img.shields.io/badge/all%20patches-one%20source-7C3AED?style=flat-square" alt="MJYOKE1111 Morphe Patches" /></a>
 </p>
 
 <p>
