@@ -1,36 +1,36 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.1.0** (`main`) · **22 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.2.0** (`main`) · **22 patches** across **1 app** · back to [README](README.md)
 
 ---
 
 ## Google Photos (com.google.android.apps.photos)
 
-**Supported versions:** `experimental 8.4.0.1038368332` `experimental 8.3.0.1035852144` `experimental 8.3.0.1034681970` `experimental 8.3.0.1032258758` `experimental 8.2.1.1030301731` `experimental 8.2.1.1030128190` `experimental 8.2.0.1026567706` `experimental 8.2.0.1023899193` `experimental 8.1.0.1023737660` `experimental 8.1.0.1020990585` `8.0.0.1011730683`
+**Supported versions:** `experimental 8.4.0.1038368332` `experimental 8.3.0.1035852144` `experimental 8.3.0.1034681970` `8.3.0.1032258758` `experimental 8.2.1.1030301731` `experimental 8.2.1.1030128190` `experimental 8.2.0.1026567706` `experimental 8.2.0.1023899193` `experimental 8.1.0.1023737660` `experimental 8.1.0.1020990585` `8.0.0.1011730683`
 
 | Patch | Details |
 |---|---|
 | **AMOLED dark theme** | Makes Google Photos dark surfaces true black while keeping light mode untouched. |
-| **Auto-download AI models** | Opt-in seeding of Gemini Nano, Magic Eraser, and segmentation model assets on device. |
-| **Backup Health &amp; Pipeline Ledger** | Read-only Backup Health console for failed uploads plus a local pipeline &amp; storage ledger self-check. |
-| **Comfort &amp; Cleanup** | Per-card declutter toggles for Explore/Memories promos, puzzles, hero banners, and upsell rings. |
-| **Custom branding** | Customizes the Google Photos app name, and optionally replaces launcher icon and in-app logos with custom branding (violet / teal / indigo / slate pinwheel, hand-drawn style). |
-| **DCIM &amp; backup folder control** | Decoupled DCIM folders, independent per-folder backup control, and upload-photos-only toggle. |
-| **External storage &amp; USB media scanner** | Indexes USB OTG drives, SD cards &amp; SAF folders and lifts the >200MB backup cap. |
-| **Flag Snapshots &amp; Diff** | Save, diff with risk labels, import/export JSON, and roll back Phenotype flag experiments in one tap. |
-| **Floating tab bar** | Floating bottom navigation bar style switching (stock / compact / icon-only). |
-| **Full-Speed Background Network** | Keeps Photos at foreground-service priority so uploads and downloads keep full throughput while unfocused; time-window scheduler, timed boost, and Wi-Fi/charging guards. |
-| **GmsCore support** | Enables GmsCore / MicroG support and renames package for non-root installs. Leave enabled for standard non-root installs; disable only for rooted system installs using genuine Google Play Services. |
-| **Google Photos toolkit** | Native Media Toolkit, Safe Offload, Storage Cleaner, and resumable Batch Export Queue. |
-| **Library Power** | Smart Views, date-drift audit, and versioned local library manifest export. |
-| **Morphe settings** | In-app Material 3 Morphe Settings hub inside Google Photos Settings, including diagnostics and session logs. |
-| **Phenotype flag manager** | In-app flag manager with curated feature flag presets and automatic curated overrides on startup. |
-| **Remove telemetry &amp; analytics** | Blocks Google Photos analytics and telemetry collection. |
-| **Restore Made for You &amp; creation downloads** | Exports Made-for-You creations locally with original EXIF so they re-upload at zero quota. |
-| **Share privacy &amp; EXIF scrubber** | Strips tracking link params, cleans share EXIF/GPS, adds a Recents privacy shield and biometric app lock. |
-| **Spoof features** | Pixel feature and unlimited backup identity spoofing with live device profiles (Pixel XL / Pixel 5 / Original Device). |
-| **Storage Rescue Planner** | Read-only dry-run quota and verified free-space audit with keep-recent-days, RAW/HEIC and video skip rules. |
-| **Story fonts &amp; Memory carousel** | Fixes custom story font loading and the Memories carousel. |
-| **Timeline folder filter** | Show/hide/exclude device folders on the main Photos timeline. |
+| **Auto-download AI models** | Auto-seeds Gemini Nano, Magic Eraser, and MDD editing models so on-device AI tools work without Play Store MDD waits. Leave off for stock on-demand downloads, or enable with bypass mode for manual control in Morphe Settings.<br><sub>Options: Bypass auto-download (manual only)</sub> |
+| **Backup Health &amp; Pipeline Ledger** | Adds a read-only Backup Health console for failed uploads plus a local pipeline &amp; storage ledger self-check (spoofed profile, GmsCore binding, local/cloud counts, Doze status). |
+| **Comfort &amp; Cleanup** | Quiet Google Photos: per-card declutter toggles for Explore/Memories promos, photo puzzles, hero banners, suggestion chips, and Google One upsell rings. |
+| **Custom branding** | Customizes the Google Photos app name, and optionally replaces launcher icon and in-app logos with custom branding (violet / teal / indigo / slate pinwheel, hand-drawn style).<br><sub>Options: Application name, Change launcher icon &amp; branding</sub> |
+| **DCIM &amp; backup folder control** | Prevents Camera/DCIM folders from auto-backing up unless enabled, restores independent Camera folder backup controls &amp; upload status badges, and optionally adds the 'Upload photos only' toggle inside Morphe Settings.<br><sub>Options: Decouple DCIM folders by default, Upload photos only control</sub> |
+| **External storage &amp; USB media scanner** | High-speed 2-phase USB pendrive &amp; external storage media scanner for Google Photos with built-in SAF folder picker UI in Photos Settings, instant replug restore, passthrough zero-overhead default mode, LRU SAF cache, and &gt;200MB video support.<br><sub>Options: Bypass 200MB backup file size limit, Always mirror native MediaStore, Custom scan folders (optional)</sub> |
+| **Flag Snapshots &amp; Diff** | Save, diff with risk labels, import/export JSON, and roll back Phenotype flag experiments in one tap. Keeps up to 15 local snapshots. |
+| **Floating tab bar** | Enables Floating Menu Bar style switching (Stock / Compact / Minimal), adjustable both at patch time and inside Morphe Settings.<br><sub>Options: Default floating bar style</sub> |
+| **Full-Speed Background Network** | Keeps Google Photos at foreground-service priority with optional high-performance Wi-Fi and partial wake locks so uploads and downloads keep full throughput while unfocused. Supports a time-window scheduler, timed boost, and Wi-Fi/charging guards. Default OFF. |
+| **GmsCore support** | Enables GmsCore / MicroG support and renames package for non-root installs. Leave enabled for standard non-root installs; disable only for rooted system installs using genuine Google Play Services.<br><sub>Options: Package name</sub> |
+| **Google Photos toolkit** | Enables the Native Media Toolkit, Safe Offload, Storage Cleaner, and resumable Batch Export Queue inside Morphe Settings. |
+| **Library Power** | Smart Views, date-drift audit and a versioned local library manifest export for the on-device photo library. |
+| **Morphe settings** | Adds the in-app Morphe Settings hub inside Google Photos Settings, including diagnostics, session logs, and shared settings screens for other Morphe patches. |
+| **Phenotype flag manager** | Enables the in-app Phenotype Flag Manager, curated feature flag presets (Ultra Pixel, Modern UI, Editor), and automatic curated flag overrides on startup.<br><sub>Options: Apply curated flag presets on startup</sub> |
+| **Remove telemetry &amp; analytics** | Strips AD_ID permission and Primes/Install analytics receivers and disables HTTP/Firebase telemetry metadata while keeping backups and notifications working. |
+| **Restore Made for You &amp; creation downloads** | Restores the Made for You carousel in the Create tab and enables local saving of Creations and Stories without cloud upload. |
+| **Share privacy &amp; EXIF scrubber** | Strips tracking parameters (utm_*, fbclid, gclid, si, igsh) from shared links and losslessly scrubs GPS, EXIF, XMP, IPTC, and Motion Photo trailers on outgoing JPEG shares. |
+| **Spoof features** | Spoofs a Pixel XL / Pixel 5 device identity for unlimited Google Photos backup, includes Exynos video encoder compatibility fixes, and works standalone with Auto profile selection.<br><sub>Options: Default backup profile</sub> |
+| **Storage Rescue Planner** | Dry-run quota and verified free-space audit of on-device photos with keep-recent-days, RAW/HEIC and video skip rules. Never deletes anything without explicit confirmation. |
+| **Story fonts &amp; Memory carousel** | Fetches Google Sans story fonts on demand for Skottie rendering and enables the organic scrapbook Memory carousel styling and typography. |
+| **Timeline folder filter** | Adds per-folder allowlist / blocklist filtering in Morphe Settings to customize which local device folders appear in the main Photos timeline. |
 
 ---
