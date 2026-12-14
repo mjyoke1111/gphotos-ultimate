@@ -201,13 +201,17 @@ public final class FixRegressionTest {
         check(dialog.contains("\"Action Failed\""),
                 "NativeToolkitDialog missing AlertDialog for long action failures (#99)");
 
-        String customBranding = Files.readString(
-                repoDir.resolve("patches/src/main/kotlin/app/morphe/patches/googlephotos/branding/CustomBrandingPatch.kt"),
+        String gmsSupport = Files.readString(
+                repoDir.resolve("patches/src/main/kotlin/app/morphe/patches/googlephotos/misc/gms/GmsCoreSupportPatch.kt"),
                 StandardCharsets.UTF_8);
-        check(customBranding.contains("key = \"package-name\"")
-                && customBranding.contains("com.google.android.apps.photos")
-                && customBranding.contains("app.morphe.android.apps.photos.clone"),
-                "CustomBrandingPatch missing package-name options (#101)");
+        String gmsConstants = Files.readString(
+                repoDir.resolve("patches/src/main/kotlin/app/morphe/patches/googlephotos/misc/gms/Constants.kt"),
+                StandardCharsets.UTF_8);
+        check(gmsSupport.contains("key = \"package-name\"")
+                && gmsSupport.contains(".clone")
+                && gmsConstants.contains("com.google.android.apps.photos")
+                && gmsConstants.contains("app.morphe.android.apps.photos"),
+                "GmsCoreSupportPatch missing package-name options (#101)");
 
         String sharedGms = Files.readString(
                 repoDir.resolve("patches/src/main/kotlin/app/morphe/patches/shared/misc/gms/GmsCoreSupportPatch.kt"),
