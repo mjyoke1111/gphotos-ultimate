@@ -14,7 +14,7 @@
   <a href="https://github.com/mjyoke1111/gphotos-ultimate/releases"><img src="https://img.shields.io/github/downloads/mjyoke1111/gphotos-ultimate/total?style=flat-square&label=downloads&color=34D399" alt="Total downloads" /></a>
   <a href="https://github.com/mjyoke1111/gphotos-ultimate/stargazers"><img src="https://img.shields.io/github/stars/mjyoke1111/gphotos-ultimate?style=flat-square&color=FBBF24" alt="Stars" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-22c55e?style=flat-square" alt="License: GPL-3.0" /></a>
-  <a href="#-supported-google-photos-versions"><img src="https://img.shields.io/badge/Google%20Photos-8.0.0%20%E2%80%93%208.3.0-2dd4bf?style=flat-square" alt="Supported Google Photos 8.0.0 - 8.3.0" /></a>
+  <a href="#-supported-google-photos-versions"><img src="https://img.shields.io/badge/Google%20Photos-8.0.0%20%E2%80%93%208.4.0-2dd4bf?style=flat-square" alt="Supported Google Photos 8.0.0 - 8.4.0" /></a>
   <a href="#-verification--what-it-works-means-here"><img src="https://img.shields.io/badge/live%20E2E-48%2F48%20(8.0%20%2B%208.3)-8b5cf6?style=flat-square" alt="Live Emulator E2E 48/48 Passing" /></a>
   <a href="https://mjyoke1111.github.io/gphotos-ultimate/"><img src="https://img.shields.io/badge/project%20site-live-f59e0b?style=flat-square" alt="Live Project Site" /></a>
 </p>
@@ -183,14 +183,17 @@ Every screen below is captured directly from **`v1.1.0`** running on Google Phot
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | [**Google Photos**](PATCHES.md#google-photos-comgoogleandroidappsphotos) | 4 | `8.0.0.1011730683` (stable)<br><sub>+ 7 experimental (`8.1`–`8.3`)</sub> | [`com.google.android.apps.photos`](https://play.google.com/store/apps/details?id=com.google.android.apps.photos) |
+| 1 | [**Google Photos**](PATCHES.md#google-photos-comgoogleandroidappsphotos) | 22 | `8.4.0.1038368332` (experimental latest)<br><sub>+ 8.3.0 / 8.2.x / 8.1.x / 8.0.0</sub> | [`com.google.android.apps.photos`](https://play.google.com/store/apps/details?id=com.google.android.apps.photos) |
 <!-- PATCHES_END -->
 
 <details>
-<summary><b>All targeted builds (8.0.0 stable anchor → 8.3.0 latest)</b></summary>
+<summary><b>All targeted builds (8.0.0 stable anchor → 8.4.0 latest)</b></summary>
 
-| Version | Tier | Verification Evidence (`v1.1.0`) |
+| Version | Tier | Verification Evidence |
 |---|---|---|
+| `8.4.0.1038368332` | **Experimental (latest)** | MGP v1.20.0 targets; 100% bindings (0 warnings) |
+| `8.3.0.1035852144` | Experimental | MGP v1.20.0 target; supported in bundle |
+| `8.3.0.1034681970` | Experimental | MGP v1.20.0 target; supported in bundle |
 | `8.0.0.1011730683` | **Stable anchor** | 100% bindings (0 warnings) + **24/24 live Android 10 emulator E2E** (0 crashes) |
 | `8.1.0.1020990585` | Experimental | Supported in bundle |
 | `8.1.0.1023737660` | Experimental | Supported in bundle |
@@ -206,14 +209,32 @@ Every screen below is captured directly from **`v1.1.0`** running on Google Phot
 
 ## 🧩 Everything From Morphe Google Photos — Kept
 
-Ultimate is a strict superset of [Morphe Google Photos (MGP)](https://github.com/Akash-Sriram/morphe-google-photos). Permanent patch-time choices are minimized to four consolidated patches:
+Ultimate is a strict superset of [Morphe Google Photos (MGP)](https://github.com/Akash-Sriram/morphe-google-photos). Every feature is an independently selectable patch (22 total), all stock-first:
 
 | Patch | Default | Description |
 |---|:---:|---|
-| **Morphe Core** | `ON` | Master engine: backup identity spoofing with live profiles, DCIM decoupling & per-folder backup, timeline folder filter, AI model seeding, Phenotype flag manager + clipboard snapshots, Full-Speed Background Network v2 (timed boost + Stop action), Backup Health & Ledger, Storage Rescue v1 dry-run planner, Library Power v1 smart views & manifest exporter, Comfort & Cleanup, and Material 3 Morphe Settings. |
+| **Spoof features** | `ON` | Pixel feature & unlimited backup identity spoofing with live device profiles (Pixel XL / Pixel 5 / Original Device). |
+| **Morphe settings** | `ON` | In-app Material 3 Morphe Settings hub inside Google Photos Settings, with diagnostics and session logs. |
+| **DCIM & backup folder control** | `ON` | Decoupled DCIM folders, per-folder backup control, and upload-photos-only toggle. |
+| **Timeline folder filter** | `ON` | Show/hide/exclude device folders on the main Photos timeline. |
+| **Restore Made for You & creation downloads** | `ON` | Exports Made-for-You creations locally with original EXIF so they re-upload at 0 quota. |
+| **Google Photos toolkit** | `ON` | Native Media Toolkit, Safe Offload, Storage Cleaner, and resumable Batch Export Queue. |
+| **Floating tab bar** | `ON` | Floating bottom navigation bar style switching (stock / compact / icon-only). |
+| **Phenotype flag manager** | `ON` | In-app flag manager with curated presets and automatic curated overrides on startup. |
+| **Remove telemetry & analytics** | `ON` | Blocks Photos analytics/telemetry collection. |
+| **Share privacy & EXIF scrubber** | `ON` | Strips tracking link params, cleans share EXIF/GPS, adds Recents privacy shield and biometric app lock. |
+| **Story fonts & Memory carousel** | `ON` | Fixes custom story font loading and the Memories carousel. |
+| **External storage & USB media scanner** | `ON` | Indexes USB OTG drives, SD cards & SAF folders; lifts the >200MB backup cap. |
 | **AMOLED dark theme** | `ON` | Pure pitch-black (`#000000`) surfaces on OLED displays while keeping the light theme intact. |
 | **GmsCore support** | `ON` | Non-root Morphe MicroG-RE operation, push notifications for background uploads, and synced account avatars. |
+| **Auto-download AI models** | `OFF` | Opt-in seeding of Gemini Nano, Magic Eraser, and segmentation model assets. |
 | **Custom branding** | `OFF` | Optional custom app name, package name, and Morphe launcher icon. |
+| **Full-Speed Background Network** | `OFF` | Keeps Photos at foreground-service priority so uploads/downloads keep full throughput while unfocused; time-window scheduler, timed boost, Wi-Fi/charging guards. |
+| **Backup Health & Pipeline Ledger** | `OFF` | Read-only Backup Health console for failed uploads plus local pipeline & storage ledger self-check. |
+| **Storage Rescue Planner** | `OFF` | Read-only dry-run quota & verified free-space audit with keep-recent / RAW-HEIC / video skip rules. |
+| **Library Power** | `OFF` | Smart Views, date-drift audit, and versioned local library manifest export. |
+| **Comfort & Cleanup** | `OFF` | Per-card declutter toggles for Explore/Memories promos, puzzles, hero banners, and upsell rings. |
+| **Flag Snapshots & Diff** | `OFF` | Save, diff with risk labels, import/export JSON, and roll back Phenotype flag experiments. |
 
 <details>
 <summary><b>⚠️ Server-side nuances inherited from MGP</b></summary>
@@ -251,6 +272,17 @@ gh attestation verify patches-1.1.0.mpp --repo mjyoke1111/gphotos-ultimate
 Security policy and trust boundaries: **[SECURITY.md](SECURITY.md)**.
 
 </details>
+
+---
+
+## 🆕 What's New in v1.2.0 — MGP v1.20.0 Parity + 8.4.0 Support
+
+| Change | Detail |
+|---|---|
+| **22 independently selectable patches** | The old monolithic `Morphe Core` is split into per-feature patches, matching MGP v1.20.0: Spoof features, Morphe settings, DCIM & backup folder control, Timeline folder filter, Restore Made for You & creation downloads, Google Photos toolkit, Floating tab bar, Phenotype flag manager, Remove telemetry & analytics, Share privacy & EXIF scrubber, Story fonts & Memory carousel, External storage & USB media scanner, AMOLED dark theme, Custom branding, Auto-download AI models, GmsCore support — plus Ultimate's six extras as their own patches: Full-Speed Background Network, Backup Health & Pipeline Ledger, Storage Rescue Planner, Library Power, Comfort & Cleanup, Flag Snapshots & Diff. |
+| **Google Photos 8.4.0.1038368332** | Latest official release is now a supported target, alongside 8.3.0.1035852144 / 8.3.0.1034681970 / 8.3.0.1032258758 and the 8.0–8.2 line. |
+| **New MGP v1.20 features** | USB & External Storage Scanner, Share privacy & EXIF scrubber (link sanitizer, EXIF/GPS scrub, Recents shield, biometric app lock), Remove telemetry & analytics, Story fonts & Memory carousel, AI model seeding. |
+| **Ultimate extras preserved** | All six Ultimate features still ship and are now individually toggleable at patch time; each settings card only renders when its patch was applied. |
 
 ---
 
