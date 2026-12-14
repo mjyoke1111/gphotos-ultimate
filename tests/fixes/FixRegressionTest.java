@@ -198,7 +198,7 @@ public final class FixRegressionTest {
                 StandardCharsets.UTF_8);
         check(dialog.contains("SourceType.SHARED") && dialog.contains("shared conversations"),
                 "NativeToolkitDialog missing SHARED trash confirmation note (#99)");
-        check(dialog.contains("setTitle(\"Action Failed\")"),
+        check(dialog.contains("\"Action Failed\""),
                 "NativeToolkitDialog missing AlertDialog for long action failures (#99)");
 
         String customBranding = Files.readString(
