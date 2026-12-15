@@ -14,17 +14,15 @@ This file is the canonical starting point for any human or AI coding agent resum
 - **Morphe Manager Discovery:** `patches-bundle.json` (served on `main` and `cdn.jsdelivr.net/gh/mjyoke1111/gphotos-ultimate@main/patches-bundle.json`)
 - **One-Click Install Link:** `https://morphe.software/add-source?github=mjyoke1111/gphotos-ultimate&name=GPhotos%20Ultimate`
 - **Upstream Lineage:** `RookieEnough/De-Vanced` → `Akash-Sriram/morphe-google-photos` (MGP) → `mjyoke1111/gphotos-ultimate`
-- **Supported Google Photos Matrix:** `8.0.0.1011730683` (stable anchor) through `8.3.0.1032258758` (latest experimental); 8 targeted builds total.
+- **Supported Google Photos Matrix:** `8.0.0.1011730683` (stable anchor) through `8.4.0.1038368332`; `8.0.0` & `8.3.0.1032258758` binding- and E2E-verified.
 
 ---
 
-## 2. Current Shipped State (`v1.1.0`)
-
-Both `main` (stable channel) and `dev` (prerelease channel) are aligned at `v1.1.0`.
+## 2. Current Shipped State (`v1.2.x`, 22 Patches, >52% SLOC Optimization)
 
 | Area | Status | Key Classes / Files |
 |---|---|---|
-| **MGP Parity Base** | Shipped | 4 consolidated patches (`Morphe Core`, `AMOLED dark theme`, `GmsCore support`, `Custom branding`), Pixel XL / Pixel 5 / Original profiles, DCIM decoupling, timeline filter, embedded GPTK v3.3.0 |
+| **MGP v1.20 Parity Base (16 Patches)** | Shipped | `googlephotos/...` (16 modular patches: `Morphe settings`, `GmsCore support`, `Spoof features`, `Phenotype flag manager`, `DCIM & backup folder control`, `Timeline folder filter`, `External storage & USB media scanner`, `Remove telemetry & analytics`, `Share privacy & EXIF scrubber`, `Restore Made for You & creation downloads`, `Google Photos toolkit`, `Auto-download AI models`, `Story fonts & Memory carousel`, `Floating tab bar`, `AMOLED dark theme`, `Custom branding`) + embedded GPTK v3.3.0 |
 | **Full-Speed Background Network v2** | Shipped (`OFF` default) | `patches/network/`: `FullSpeedSchedule`, `FullSpeedNetworkManager`, `FullSpeedNetworkService` (`dataSync` FGS, notification `id=49102`, broadcast `"Stop Boost"` action, Android 15–16 `onTimeout` `stopSelf()`, peak `TrafficStats`), `FullSpeedScheduleReceiver`, `FullSpeedNetworkScreen` (`1h`/`3h` Timed Boost + window schedule) |
 | **Backup Health & Pipeline Ledger** | Shipped (`OFF` default) | `patches/backup/health/`: `BackupFailureParser`, `QuotaLedgerScreen` (read-only `gphotos*.db` audit + spoof/GmsCore/Toolkit/Doze self-check) |
 | **Storage Rescue v1** | Shipped (`OFF` default, read-only) | `patches/storage/`: `StorageRescuePlanner`, `StorageRescueManager`, `StorageRescueScreen` (dry-run quota & verified-space planner, fail-closed `Keep recent originals` floor, policy-aware `RAW/HEIC/Motion` & video skip lists, zero file mutations) |
@@ -34,11 +32,11 @@ Both `main` (stable channel) and `dev` (prerelease channel) are aligned at `v1.1
 | **Settings Hub & UI Polish** | Shipped | `settings/MorpheSettingsScreen.java` (Material 3 hub, live `v1.1.0` pill, fading edges, Android 6–16 system nav-bar `WindowInsets` padding) |
 | **Product Site & Brand** | Shipped | `docs/site/index.html`, `.github/workflows/pages.yml`, `docs/assets/brand/banner.{svg,png}`, `poster.{svg,png}`, 8 live Android 10 emulator screenshots `docs/assets/screenshots/emu-02..09.png` |
 
-### Verified Evidence (`v1.1.0`)
-- **Offline gates:** `531 / 531` passing (`193` security + `154` fixes + `5` SQLite timeline queries + `179` Ultimate checks).
+### Verified Evidence (`refactor/extreme-optimization` / `v1.2.x`)
+- **Offline & JUnit gates:** `499 / 499` shell checks (`193` security + `122` fixes + `5` SQLite timeline queries + `179` Ultimate) + `17 / 17` Gradle JUnit tests (`PonytailGPhotosAuditTest` + `BytecodeAndGmsTests`).
 - **Patch-time symbol bindings:** `100%` resolved, `0` warnings/errors via `scripts/verify-bindings.sh` on both `8.0.0.1011730683` and `8.3.0.1032258758`.
-- **Dual-build Android 10 live emulator E2E:** `48 / 48` passing (`24/24` on `8.0.0.1011730683` + `24/24` on `8.3.0.1032258758`, `0` crashes) with MicroG-RE `7.5.0` and real seeded `MediaStore` fixtures via `scripts/e2e/colab_v11_e2e.py`.
-- **Visual QA:** `10 / 10` passing across all 8 emulator screenshots and both rendered brand graphics.
+- **Dual-build Android 10 live emulator E2E:** `48 / 48` passing (`24/24` on `8.0.0.1011730683` + `24/24` on `8.3.0.1032258758`, `0` crashes) with MicroG-RE `7.5.0` and real seeded `MediaStore` fixtures via `scripts/e2e/colab_e2e.py`.
+- **Visual QA:** `8 / 8` passing across all fresh emulator screenshots (`emu-02..09.png`).
 
 ---
 
@@ -62,11 +60,11 @@ Both `main` (stable channel) and `dev` (prerelease channel) are aligned at `v1.1
 ## 4. Essential Commands
 
 ```bash
-# 1. Offline regression gates (531 checks, ~5s locally)
+# 1. Offline regression gates (499 shell checks, ~5s locally)
 sh tests/security/run.sh && sh tests/fixes/run.sh && sh tests/ultimate/run.sh
 
-# 2. Build .mpp bundle + AnimalSniffer + patches-list.json (prefer Colab or CI)
-./gradlew :patches:buildAndroid generatePatchesList
+# 2. Unit tests + .mpp bundle + AnimalSniffer + patches-list.json (prefer Colab or CI)
+./gradlew :patches:check :extensions:shared:library:testDebugUnitTest :patches:buildAndroid generatePatchesList
 
 # 3. Verify 100% patch-time bindings against real stock Google Photos APKs
 MORPHE_CLI=/path/to/morphe-cli \
@@ -78,9 +76,9 @@ rsvg-convert -w 1600 -h 920 docs/assets/brand/poster.svg -o docs/assets/brand/po
 
 # 5. Dual-build live Android 10 emulator E2E on Google Colab (24 checks/build)
 colab new -s gphotos-e2e --high-mem
-colab exec -s gphotos-e2e -f scripts/e2e/colab_v11_e2e.py \
+colab exec -s gphotos-e2e -f scripts/e2e/colab_e2e.py \
   --env "GITHUB_TOKEN=$TOKEN" --env "BRANCH=main" \
-  --env "TARGET_VERSION=8.0.0.1011730683" --env "BUILD_VERSION=1.2.0" --timeout 0
+  --env "TARGET_VERSION=8.0.0.1011730683" --timeout 0
 # Reuse installed APK on warm VM: add --env "SKIP_BUILD=1"
 # Always shut down when finished:
 colab stop -s gphotos-e2e && colab sessions
