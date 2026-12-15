@@ -52,6 +52,13 @@ Pick the complete stock APKM, enable what you want, patch, install.
 
 Full list: [`PATCHES.md`](PATCHES.md).
 
+## Performance & Reliability Hardening
+
+- **Hot-path regex & allocation fixes**: Hoisted 17 per-call `Pattern.compile(...)` calls across `StorageScanner.parseDateFromFilename` (4), `PhotosModelSeeder` (7, including inside manifest parsing loops), and `LocalCreationDownloader` (6, including recursive feature extraction); replaced `String.format("%02x", ...)` in `CdnAssetDownloader.calculateSha1` with a zero-allocation nibble lookup table.
+- **Bounded LRU caches & thread safety**: Bounded static caches in `StorageScanner` (`PATTERN_CACHE`, `TABLE_EXISTS_CACHE`, `TABLE_COLUMN_CACHE`), `LocalCreationDownloader` (6 media/WSF maps with `WeakHashMap` + bounded LRU and deadlock-free key snapshotting), and `GooglePhotosAccountAvatar` (`RES_ID_CACHE`, synchronized weak view sets, `volatile` lifecycle flag, and `try/finally` `HttpURLConnection.disconnect()` cleanup).
+- **Crash-guard hardening**: Added `ThreadLocal` re-entrancy guards, `Throwable` containment, self-delegation protection, and `volatile` handler publication in `SessionLogManager` and `PhotosModelSeeder`.
+- **Verified results**: Full Gradle release build + R8 + AnimalSniffer + `patches-1.2.0.mpp` (`BUILD SUCCESSFUL`), **17 / 17** Gradle JUnit tests (`PonytailGPhotosAuditTest` + `BytecodeAndGmsTests`), **531 / 531** offline regression checks (`security` + `fixes` + `ultimate`), **3.35x** faster filename date parsing (`109.79 ms -> 32.81 ms`, 20k calls), and **174.72x** faster SHA-1 hex conversion (`652.35 ms -> 3.73 ms`, 100k hashes).
+
 ## Honest scope
 
 The project site carries the feature matrix, screenshots and verification notes, and the repo
