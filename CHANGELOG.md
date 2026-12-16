@@ -1,4 +1,4 @@
-## [1.2.1-dev.1](https://github.com/mjyoke1111/gphotos-ultimate/compare/v1.2.0...v1.2.1-dev.1) (2026-12-15)
+## [1.2.1](https://github.com/mjyoke1111/gphotos-ultimate/compare/v1.2.0...v1.2.1) (2026-12-15)
 
 ### 🔧 Improvements
 

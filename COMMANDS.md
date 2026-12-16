@@ -41,7 +41,7 @@ Requires a stock Google Photos APK (e.g. `8.0.0.1011730683` or `8.3.0.1032258758
 
 ```bash
 MORPHE_CLI=/path/to/morphe-cli \
-  bash scripts/verify-bindings.sh patches/build/libs/patches-1.2.0.mpp stock_apks/*.apk
+  bash scripts/verify-bindings.sh patches/build/libs/patches-1.2.1.mpp stock_apks/*.apk
 ```
 
 Asserts 100% required bindings resolved (`Bound ...`), zero `null` bindings, `Applied: GmsCore support`, and zero `WARNING:` / `ERROR:` / `Exception` lines.
@@ -84,10 +84,10 @@ gh workflow run release.yml --repo mjyoke1111/gphotos-ultimate --ref main -f bum
 ### Verify a downloaded release bundle
 
 ```bash
-curl -fsSLO https://github.com/mjyoke1111/gphotos-ultimate/releases/download/v1.2.0/patches-1.2.0.mpp
-curl -fsSLO https://github.com/mjyoke1111/gphotos-ultimate/releases/download/v1.2.0/SHA256SUMS
+curl -fsSLO https://github.com/mjyoke1111/gphotos-ultimate/releases/download/v1.2.1/patches-1.2.1.mpp
+curl -fsSLO https://github.com/mjyoke1111/gphotos-ultimate/releases/download/v1.2.1/SHA256SUMS
 sha256sum -c SHA256SUMS
-gh attestation verify patches-1.2.0.mpp --repo mjyoke1111/gphotos-ultimate
+gh attestation verify patches-1.2.1.mpp --repo mjyoke1111/gphotos-ultimate
 ```
 
 ### Force jsDelivr CDN cache refresh (Morphe Manager)

@@ -12,9 +12,12 @@
   <a href="https://morphe.software/add-source?github=mjyoke1111/gphotos-ultimate&name=G%20Photos%20Ultimate"><img src="https://img.shields.io/badge/Add%20to%20Morphe%20Manager-2DD4BF?style=for-the-badge&logo=android&logoColor=042F2E" alt="Add to Morphe Manager" /></a>
   <a href="https://mjyoke1111.github.io/gphotos-ultimate/"><img src="https://img.shields.io/badge/Interactive%20Site-0F172A?style=for-the-badge&logo=githubpages&logoColor=2DD4BF" alt="Interactive Product Site" /></a>
   <a href="https://github.com/mjyoke1111/gphotos-ultimate/releases/latest"><img src="https://img.shields.io/github/v/release/mjyoke1111/gphotos-ultimate?style=for-the-badge&color=38BDF8" alt="Latest Release" /></a>
-  <a href="https://github.com/mjyoke1111/gphotos-ultimate/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/mjyoke1111/gphotos-ultimate/ci.yml?style=for-the-badge&label=CI" alt="CI Status" /></a>
+  <a href="https://github.com/mjyoke1111/gphotos-ultimate/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/mjyoke1111/gphotos-ultimate/ci.yml?branch=main&style=for-the-badge&label=CI" alt="CI Status" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-818CF8?style=for-the-badge" alt="GPL-3.0" /></a>
   <a href="https://buymeacoffee.com/mjyoke1111"><img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black" alt="Buy me a coffee" /></a>
+  <a href="https://github.com/mjyoke1111/gphotos-ultimate/releases"><img src="https://img.shields.io/github/downloads/mjyoke1111/gphotos-ultimate/total?style=for-the-badge&color=22C55E&label=Total%20Downloads" alt="Total Downloads"></a>
+  <a href="https://github.com/mjyoke1111/gphotos-ultimate/stargazers"><img src="https://img.shields.io/github/stars/mjyoke1111/gphotos-ultimate?style=for-the-badge&color=FBBF24&label=Stars" alt="GitHub Stars"></a>
+  <a href="https://github.com/mjyoke1111/gphotos-ultimate/network/members"><img src="https://img.shields.io/github/forks/mjyoke1111/gphotos-ultimate?style=for-the-badge&color=38BDF8&label=Forks" alt="GitHub Forks"></a>
 </p>
 
 <p align="center">
@@ -39,10 +42,10 @@
 3. **Install & Verify Checksums** — Install alongside MicroG-RE `7.5.0` (`app.revanced.android.gms`) for non-root devices, then open **Google Photos → Settings → Morphe Settings**. Every release ships `SHA256SUMS` and GitHub build provenance:
 
 ```bash
-curl -fsSLO https://github.com/mjyoke1111/gphotos-ultimate/releases/download/v1.2.0/patches-1.2.0.mpp
-curl -fsSLO https://github.com/mjyoke1111/gphotos-ultimate/releases/download/v1.2.0/SHA256SUMS
+curl -fsSLO https://github.com/mjyoke1111/gphotos-ultimate/releases/download/v1.2.1/patches-1.2.1.mpp
+curl -fsSLO https://github.com/mjyoke1111/gphotos-ultimate/releases/download/v1.2.1/SHA256SUMS
 sha256sum -c SHA256SUMS
-gh attestation verify patches-1.2.0.mpp --repo mjyoke1111/gphotos-ultimate
+gh attestation verify patches-1.2.1.mpp --repo mjyoke1111/gphotos-ultimate
 ```
 
 ---
@@ -101,7 +104,7 @@ Captured automatically from patched Google Photos APKs running alongside MicroG-
 ## 🧩 All 22 Modular Patches
 
 <!-- PATCHES_START -->
-Currently **`22` patches** across **1 package** — full details and options in [**`PATCHES.md`**](PATCHES.md). · **v1.2.1-dev.1** (`dev`)
+Currently **`22` patches** across **1 package** — full details and options in [**`PATCHES.md`**](PATCHES.md). · **v1.2.1** (`main`)
 
 | # | App | Patches | Versions | Package |
 |---:|---|---:|---|---|
@@ -115,7 +118,7 @@ Currently **`22` patches** across **1 package** — full details and options in 
 | Gate | Command / Harness | Latest Result |
 |---|---|---|
 | **Offline regression suites** | `sh tests/security/run.sh && sh tests/fixes/run.sh && sh tests/ultimate/run.sh` | **499 / 499 passed** (`193` security, `122` fix + `5` SQLite timeline assertions, `179` Ultimate checks) |
-| **Gradle JUnit + R8 + AnimalSniffer** | `./gradlew :patches:check :extensions:shared:library:testDebugUnitTest :patches:buildAndroid generatePatchesList` | **BUILD SUCCESSFUL** (`17 / 17` JUnit tests across `PonytailGPhotosAuditTest` + `BytecodeAndGmsTests`, `minApiLevel 26`, `patches-1.2.0.mpp` = `4,050,632 B`) |
+| **Gradle JUnit + R8 + AnimalSniffer** | `./gradlew :patches:check :extensions:shared:library:testDebugUnitTest :patches:buildAndroid generatePatchesList` | **BUILD SUCCESSFUL** (`17 / 17` JUnit tests across `PonytailGPhotosAuditTest` + `BytecodeAndGmsTests`, `minApiLevel 26`, `patches-1.2.1.mpp` = `4,050,524 B`) |
 | **Real stock APK bindings** | `MORPHE_CLI=... bash scripts/verify-bindings.sh patches-*.mpp stock_apks/*.apk` | **100% bound, 0 warnings/errors** on both `8.0.0.1011730683` and `8.3.0.1032258758` |
 | **Android 10 Dual-Build Live E2E** | `colab exec -s gphotos-e2e -f scripts/e2e/colab_e2e.py` | **48 / 48 passed** (`24 / 24` on `8.0.0.1011730683`, `24 / 24` on `8.3.0.1032258758`, **0 crashes**) |
 
@@ -128,4 +131,14 @@ Currently **`22` patches** across **1 package** — full details and options in 
 - **[docs/TESTING.md](docs/TESTING.md)** · **[docs/STATUS.md](docs/STATUS.md)** · **[COMMANDS.md](COMMANDS.md)** — Verification ledger, reproducible Colab E2E guide, and commands runbook.
 - **[docs/RELEASING.md](docs/RELEASING.md)** · **[SECURITY.md](SECURITY.md)** · **[CONTRIBUTING.md](CONTRIBUTING.md)** · **[NOTICE.md](NOTICE.md)** — Dual-channel `semantic-release`, trust boundaries, and upstream attributions.
 
-<p align="center"><a href="https://buymeacoffee.com/mjyoke1111"><b>☕ Buy me a coffee — support ongoing GPhotos Ultimate maintenance &amp; APK target updates</b></a></p>
+
+## Support
+
+<p align="center">
+  If <strong>GPhotos Ultimate</strong> saves you time, consider supporting ongoing development:
+</p>
+<p align="center">
+  <a href="https://buymeacoffee.com/mjyoke1111" target="_blank" rel="noopener noreferrer">
+    <img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="48">
+  </a>
+</p>

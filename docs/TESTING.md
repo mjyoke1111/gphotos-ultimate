@@ -65,7 +65,7 @@ Executed via `scripts/e2e/colab_e2e.py` with real seeded `MediaStore` fixtures (
 | 2 | Patched APK installed | `app.morphe.android.apps.photos` present |
 | 3 | Cold launch | `HomeActivity` alive, pid non-empty |
 | 4 | **Stock-first** | `FullSpeedNetworkService` **not** foreground with defaults |
-| 5 | Settings render | Morphe Settings + live `v1.1.0` badge + Ultimate sections visible |
+| 5 | Settings render | Morphe Settings + live version badge + Ultimate sections visible |
 | 6 | Schedule & Boost dialog | `Start: 23:00`, `End: 07:00`, guards, presets, `Boost 1h` / `Boost 3h` |
 | 7 | Foreground service | `isForeground=true` for the DataSync service |
 | 8 | Locks + notification + Stop action | `MorphePhotos:FullSpeedNetwork` WakeLock, monochrome notification `id=49102`, `Stop Boost` action |
