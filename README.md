@@ -171,8 +171,8 @@ Currently **`22` patches** across **1 package** — full details and options in 
 | Project | Scope | Latest | Link |
 |---|---|---|---|
 | **GPhotos Ultimate** *(this repo)* | Modular **22-patch** bundle for Google Photos (`8.0.0–8.4.0`) | [`v1.2.1`](https://github.com/mjyoke1111/gphotos-ultimate/releases/latest) | [`mjyoke1111/gphotos-ultimate`](https://github.com/mjyoke1111/gphotos-ultimate) |
-| **X Enhanced** | Focused **79-patch** bundle for X (`12.48.1–12.51.0-prod.01`) | [`v4.0.0`](https://github.com/mjyoke1111/x-enhanced/releases/latest) | [`mjyoke1111/x-enhanced`](https://github.com/mjyoke1111/x-enhanced) |
-| **MJYOKE Morphe Patches** | Unified **101-patch** 1-tap source bundling both GPhotos Ultimate &amp; X Enhanced | [`v4.1.0`](https://github.com/mjyoke1111/mjyoke-morphe-patches/releases/latest) | [`mjyoke1111/mjyoke-morphe-patches`](https://github.com/mjyoke1111/mjyoke-morphe-patches) |
+| **X Enhanced** | Focused **79-patch** bundle for X (`12.48.1–12.51.0-prod.01`) | [`v4.2.0`](https://github.com/mjyoke1111/x-enhanced/releases/latest) | [`mjyoke1111/x-enhanced`](https://github.com/mjyoke1111/x-enhanced) · [Homepage](https://mjyoke1111.github.io/x-enhanced/) |
+| **MJYOKE Morphe Patches** | Unified **101-patch** 1-tap source bundling both GPhotos Ultimate &amp; X Enhanced | [`v4.3.0`](https://github.com/mjyoke1111/mjyoke-morphe-patches/releases/latest) | [`mjyoke1111/mjyoke-morphe-patches`](https://github.com/mjyoke1111/mjyoke-morphe-patches) · [Homepage](https://mjyoke1111.github.io/mjyoke-morphe-patches/) |
 
 - **[Interactive Showcase &amp; Full-Speed Simulator](https://mjyoke1111.github.io/gphotos-ultimate/)** — Live Morphe setup, filterable 22-patch index, simulator &amp; lightbox.
 - **[ARCHITECTURE.md](ARCHITECTURE.md)** — Three-layer Kotlin/Java/Toolkit architecture, fingerprint risk map &amp; invariants.
