@@ -14,8 +14,8 @@ Updated at each milestone; automated asset checksums and build provenance live o
 | `v0.11.1` | `main` stable | `patches-0.11.1.mpp`, `SHA256SUMS` | Honesty pass: README shipped-vs-planned ledger, non-functional retry toggle removed. |
 | `v1.0.0` | `main` stable | `patches-1.0.0.mpp`, `SHA256SUMS`, SLSA provenance | First stable release: Full-Speed Background Network Engine + scheduler, Pipeline & Storage Ledger, Comfort & Cleanup (7 filters), Flag Snapshots & Diff, 100% real-APK bindings (8.0.0 & 8.3.0), 38/38 dual-build Android 10 emulator E2E verified, brand, GitHub Pages site & homepage overhaul. |
 | `v1.1.0` | `main` stable | `patches-1.1.0.mpp` (`4,086,272 B`, `sha256: 73dafcf1...`), `SHA256SUMS`, SLSA provenance | Ultimate Suite v1.1.0 (`1ae26ac`): Full-Speed v2 (1h/3h Timed Boost, broadcast Stop Boost notification action, peak TrafficStats, Android 15–16 `onTimeout` hardening), Storage Rescue v1 (read-only dry-run quota & space planner), Library Power v1 (smart views, directory-cached Takeout/filename date-drift audit, atomic `manifest_version: 1` JSON export), Flag Snapshots validated clipboard JSON import/export, system nav-bar insets, 531 offline checks, and 48/48 dual-build Android 10 E2E verified (`8.0.0` + `8.3.0`). |
-
-| `v1.2.0` | `main` stable | `patches-1.2.0.mpp` (`4,050,632 B`), `SHA256SUMS`, SLSA provenance | MGP v1.20.0 merge + **22 individually selectable patches**, `8.4.0` support + hot-path regex/LRU/HTTP/crash-guard perf (`c68bdb0`) + >52% SLOC consolidation & unified Colab E2E (`499` offline + `17` JUnit + `48/48` dual-build Android 10 E2E verified on `8.0.0` + `8.3.0`). |
+| `v1.2.0` | `main` stable | `patches-1.2.0.mpp` (`4,360,123 B`), `SHA256SUMS`, SLSA provenance | MGP v1.20.0 merge + **22 individually selectable patches** and Google Photos `8.4.0` support (`e7056c1`). |
+| `v1.2.1` | `main` stable | `patches-1.2.1.mpp` (`4,050,524 B`, `sha256: fe5a3568...`), `SHA256SUMS`, SLSA provenance | Hot-path regex/LRU/HTTP/crash-guard perf (`c68bdb0`) + >52% SLOC consolidation & unified Colab E2E (`c429834`), verified `499` offline + `17` JUnit + `48/48` dual-build Android 10 E2E (`8.0.0` + `8.3.0`), plus overhauled homepage and interactive product site. |
 
 Version numbers are computed by `semantic-release` from conventional commits since the previous tag.
 `dev` publishes prereleases (`vX.Y.Z-dev.N`), `main` publishes stable releases.
@@ -32,7 +32,7 @@ Version numbers are computed by `semantic-release` from conventional commits sin
 
 ---
 
-## Verification ledger — v1.2.x (post-optimization)
+## Verification ledger — v1.2.1 (current)
 
 | Check | Evidence |
 |---|---|
