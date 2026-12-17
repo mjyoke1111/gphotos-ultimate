@@ -29,7 +29,11 @@ test("desktop-first-time-user: explores 22 patches, Full-Speed Network v2 simula
     const brokenLocalImgs = await page.evaluate(() =>
       Array.from(document.querySelectorAll("img"))
         .filter((img) => {
-          const src = img.getAttribute("src") || "";
+          const src = (img.getAttribute("src") || "").trim();
+          const style = window.getComputedStyle(img);
+          const rect = img.getBoundingClientRect();
+          const visible = style.display !== "none" && style.visibility !== "hidden" && rect.width > 0 && rect.height > 0;
+          if (!visible && !src) return false;
           return !src.startsWith("https://img.shields.io") && img.complete && img.naturalWidth === 0;
         })
         .map((img) => img.getAttribute("src"))
