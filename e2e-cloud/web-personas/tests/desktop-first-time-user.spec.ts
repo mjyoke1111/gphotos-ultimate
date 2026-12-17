@@ -87,7 +87,7 @@ test("desktop-first-time-user: explores 22 patches, Full-Speed Network v2 simula
   });
 
   await test.step("s4: Inspect live emulator screenshot lightbox and architecture poster modal", async () => {
-    await page.locator('[data-shot-index="0"]').click();
+    await page.locator('button.shot-card[data-shot-index="0"]').click();
     const lb = page.locator("#lightbox");
     await expect(lb).toHaveAttribute("aria-hidden", "false");
     await expect(lb).toBeVisible();
