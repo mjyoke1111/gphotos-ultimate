@@ -14,7 +14,9 @@ test("desktop-first-time-user: explores 22 patches, Full-Speed Network v2 simula
   const consoleErrors = [];
   page.on("pageerror", (err) => pageErrors.push(String(err)));
   page.on("console", (msg) => {
-    if (msg.type() === "error") consoleErrors.push(msg.text());
+    // Chromium keeps the failing URL out of the message text; record it so the
+    // third-party filter below can match it and failures name the resource.
+    if (msg.type() === "error") consoleErrors.push(`${msg.text()} ${msg.location().url}`);
   });
 
   await test.step("s1: Open showcase and verify hero, Morphe CTA, and local brand/emulator images", async () => {
