@@ -38,10 +38,23 @@ public class GmsCoreSupportPatch {
         return OFFICIAL_PHOTOS_CERT_SHA1;
     }
 
+    private static final String OLD_MICROG_PACKAGE_NAME = "app.revanced.android.gms";
     private static final String GMS_CORE_PACKAGE_NAME
             = getGmsCoreVendorGroupId() + ".android.gms";
     private static final Uri GMS_CORE_PROVIDER
             = Uri.parse("content://" + getGmsCoreVendorGroupId() + ".android.gsf.gservices/prefix");
+
+    public static String getGmsCorePackageName() {
+        return GMS_CORE_PACKAGE_NAME;
+    }
+
+    public static String getVendorGroupId() {
+        return getGmsCoreVendorGroupId();
+    }
+
+    static void openGmsCoreDownload() {
+        open(getGmsCoreDownload());
+    }
     private static final String DONT_KILL_MY_APP_URL
             = "https://dontkillmyapp.com/";
     private static final Route DONT_KILL_MY_APP_MANUFACTURER_API
@@ -68,7 +81,7 @@ public class GmsCoreSupportPatch {
 
     /**
      * @return If the current package name is the same as the original unpatched app.
-     *         If `GmsCore support` was not included during patching, this returns true;
+     *         If `MicroG support` was not included during patching, this returns true;
      */
     public static boolean isPackageNameOriginal(Context context) {
         String originalPackageName = getOriginalPackageName();
@@ -101,7 +114,7 @@ public class GmsCoreSupportPatch {
         Utils.runOnMainThreadDelayed(() -> {
             if (context == null || context.isFinishing()) return;
             AlertDialog.Builder b = new AlertDialog.Builder(context)
-                    .setTitle("GmsCore background access")
+                    .setTitle("MicroG background access")
                     .setMessage(dialogMessage)
                     .setCancelable(true)
                     .setPositiveButton(positiveButtonText, onPositiveClickListener)
@@ -115,12 +128,17 @@ public class GmsCoreSupportPatch {
      */
     public static void checkGmsCore(Activity context) {
         try {
+            PackageManager manager = context.getPackageManager();
             try {
-                PackageManager manager = context.getPackageManager();
                 manager.getPackageInfo(GMS_CORE_PACKAGE_NAME, PackageManager.GET_ACTIVITIES);
             } catch (PackageManager.NameNotFoundException exception) {
-                Logger.printInfo(() -> "GmsCore was not found");
-                Utils.showToastLong("MicroG / GmsCore is not installed. Please install it to sign in.");
+                if (isPackageInstalled(manager, OLD_MICROG_PACKAGE_NAME)) {
+                    Logger.printInfo(() -> "Only legacy MicroG is installed");
+                    OldMicroGActivity.replaceApp(context);
+                    return;
+                }
+                Logger.printInfo(() -> "MicroG was not found");
+                Utils.showToastLong("MicroG is not installed. Please install it to sign in.");
                 open(getGmsCoreDownload());
                 return;
             }
@@ -128,10 +146,10 @@ public class GmsCoreSupportPatch {
             if (isAndroidAutomotive(context) || isGooglePhotos(context)) {
                 Logger.printDebug(() -> "Skipping battery optimization check (Automotive or Google Photos)");
             } else if (batteryOptimizationsEnabled(context)) {
-                Logger.printInfo(() -> "GmsCore is not whitelisted from battery optimizations");
+                Logger.printInfo(() -> "MicroG is not whitelisted from battery optimizations");
 
                 showBatteryOptimizationDialog(context,
-                        "Disable battery optimizations for MicroG / GmsCore so sign-in and background sync stay active.",
+                        "Disable battery optimizations for MicroG so sign-in and background sync stay active.",
                         "Continue",
                         (dialog, id) -> openGmsCoreDisableBatteryOptimizationsIntent(context));
                 return;
@@ -141,11 +159,11 @@ public class GmsCoreSupportPatch {
                 var client = context.getContentResolver().acquireContentProviderClient(GMS_CORE_PROVIDER);
                 try {
                     if (client == null) {
-                        Logger.printInfo(() -> "GmsCore is not running in the background");
+                        Logger.printInfo(() -> "MicroG is not running in the background");
                         checkIfDontKillMyAppSupportsManufacturer();
 
                         showBatteryOptimizationDialog(context,
-                                "MicroG / GmsCore is restricted in the background. Open DontKillMyApp for device steps.",
+                                "MicroG is restricted in the background. Open DontKillMyApp for device steps.",
                                 "Open Website",
                                 (dialog, id) -> openDontKillMyApp());
                     }
@@ -219,15 +237,24 @@ public class GmsCoreSupportPatch {
                 || context.getPackageName().contains("photos");
     }
 
+    private static boolean isPackageInstalled(PackageManager manager, String packageName) {
+        try {
+            manager.getPackageInfo(packageName, 0);
+            return true;
+        } catch (PackageManager.NameNotFoundException ignored) {
+            return false;
+        }
+    }
+
     private static String getGmsCoreDownload() {
         return switch (getGmsCoreVendorGroupId()) {
-            case "app.revanced" -> "https://morphe.software/microg";
+            case "app.morphe", "app.revanced" -> "https://morphe.software/microg";
             default -> getGmsCoreVendorGroupId() + ".android.gms";
         };
     }
 
     private static String getGmsCoreVendorGroupId() {
-        return "app.revanced"; // Modified during patching.
+        return "app.morphe"; // Modified during patching.
     }
 
     // ─────────────────────────────────────────────────────────────────────────

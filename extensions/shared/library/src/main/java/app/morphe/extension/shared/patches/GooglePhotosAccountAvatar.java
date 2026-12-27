@@ -31,7 +31,7 @@ import app.morphe.extension.shared.requests.TrustedGoogleMedia;
 
 /** Universal Google Photos account avatar bridge for toolbar disc, Bento center/switch discs, and sheet rows. */
 public final class GooglePhotosAccountAvatar {
-    private static final String ACCOUNT_TYPE = "app.revanced", PROFILE_TOKEN_TYPE = "oauth2:openid",
+    private static final String ACCOUNT_TYPE = GmsCoreSupportPatch.getVendorGroupId(), PROFILE_TOKEN_TYPE = "oauth2:openid",
             USER_INFO_URL = "https://www.googleapis.com/oauth2/v3/userinfo",
             CACHE_FILE_PREFIX = "google_account_profile_avatar_";
     public static final String NO_ACCOUNT_SENTINEL = "NO_ACCOUNT", MORPHE_ACCOUNT_PREFS = "morphe_account_prefs",

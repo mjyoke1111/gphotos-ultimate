@@ -75,7 +75,7 @@ if not ARGS.skip_build:
         (not os.path.exists(f"{SDK}/cmdline-tools/latest/bin/sdkmanager"), ("cmdline-tools", "curl -fsSL -o /tmp/cmdline.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip")),
         (not os.path.exists(f"{TOOLS}/morphe-cli.jar"), ("morphe-cli", f"curl -fsSL -o {TOOLS}/morphe-cli.jar https://github.com/MorpheApp/morphe-desktop/releases/download/v2.6.3/morphe-desktop-2.6.3-all.jar")),
         (not os.path.exists(f"{TOOLS}/apkeep"), ("apkeep", f"curl -fsSL -o {TOOLS}/apkeep https://github.com/EFForg/apkeep/releases/download/1.1.0/apkeep-x86_64-unknown-linux-gnu && chmod +x {TOOLS}/apkeep")),
-        (not os.path.exists(f"{APKS}/microg.apk"), ("microg", f"curl -fsSL -o {APKS}/microg.apk https://github.com/MorpheApp/MicroG-RE/releases/download/7.5.0/microg-7.5.0.apk")),
+        (not os.path.exists(f"{APKS}/microg.apk"), ("microg", f"curl -fsSL -o {APKS}/microg.apk https://github.com/MorpheApp/MicroG-RE/releases/download/8.0.0/microg-8.0.0.apk")),
     ) if cond]
     if ARGS.mode == "branch":
         dls.append(("git-clone", f"rm -rf {WORK} && git clone --depth 1 -b {ARGS.branch} https://{'mjyoke1111:' + TOKEN + '@' if TOKEN else ''}github.com/{ARGS.repo}.git {WORK}"))
@@ -126,7 +126,7 @@ if not ARGS.skip_build:
     ks = f"{TOOLS}/e2e-debug.keystore"
     if not os.path.exists(ks):
         sh(f"keytool -genkeypair -v -keystore '{ks}' -storepass android -keypass android -alias e2e -keyalg RSA -keysize 2048 -validity 10000 -dname 'CN=GPhotosE2E,O=Morphe,C=US'")
-    sh(f"rm -f '{u}' '{a}' '{s}' && set -o pipefail && {cli} patch -f -p '{MPP}' -e 'GmsCore support' -e 'Full-Speed Background Network' -e 'Backup Health & Pipeline Ledger' -e 'Comfort & Cleanup' -e 'Flag Snapshots & Diff' -e 'Storage Rescue Planner' -e 'Library Power' --unsigned -o '{u}' '{STOCK_APK}' 2>&1 | tail -5")
+    sh(f"rm -f '{u}' '{a}' '{s}' && set -o pipefail && {cli} patch -f -p '{MPP}' -e 'MicroG support' -e 'Full-Speed Background Network' -e 'Backup Health & Pipeline Ledger' -e 'Comfort & Cleanup' -e 'Flag Snapshots & Diff' -e 'Storage Rescue Planner' -e 'Library Power' --unsigned -o '{u}' '{STOCK_APK}' 2>&1 | tail -5")
     sh(f"zipalign -f -p 4 '{u}' '{a}' && apksigner sign --ks '{ks}' --ks-pass pass:android --key-pass pass:android --out '{s}' '{a}' && apksigner verify --verbose '{s}' | head -n 6")
 
     for i in range(90):
@@ -248,7 +248,7 @@ def service_fg(expected, wait=40):
 
 adb("logcat -c", timeout=40); dump_ui()
 pkgs = adb("shell pm list packages", timeout=60).stdout
-record("MicroG-RE 7.5.0 installed", "app.revanced.android.gms" in pkgs, "app.revanced.android.gms")
+record("Morphe MicroG 8.0.0 installed", "app.morphe.android.gms" in pkgs, "app.morphe.android.gms")
 record(f"Patched GPhotos Ultimate ({TARGET_VER}) installed", PKG in pkgs, PKG)
 
 start_act("com.google.android.apps.photos.home.HomeActivity"); time.sleep(10); dump_ui()
@@ -322,7 +322,7 @@ record("Disable switch stops service cleanly", stopped and 'name="morphe_full_sp
 node, _ = scroll_to("Pipeline & Storage Ledger")
 led = (tap(node, 4.5), dump_ui())[1] if node else ""
 dlg_open = "Backup Pipeline Ledger" in led or "Backup Identity & Quota Policy" in led
-record("Pipeline ledger verifies spoof/GmsCore/bindings", dlg_open and ("Pixel XL" in led or "Pixel 5" in led) and "GmsCore / Play Services: Detected" in led and "Patch-time Toolkit bindings: Bound" in led, f"dlg={dlg_open}")
+record("Pipeline ledger verifies spoof/MicroG/bindings", dlg_open and ("Pixel XL" in led or "Pixel 5" in led) and "MicroG / Play Services: Detected" in led and "Patch-time Toolkit bindings: Bound" in led, f"dlg={dlg_open}")
 if dlg_open: shot("emu-05-pipeline-ledger.png"); close_dialog(led)
 
 node, _ = scroll_to("Storage Rescue Planner")
