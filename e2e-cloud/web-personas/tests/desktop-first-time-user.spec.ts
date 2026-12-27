@@ -119,7 +119,18 @@ test("desktop-first-time-user: explores 22 patches, Full-Speed Network v2 simula
 
     expect(pageErrors, "No uncaught page errors").toEqual([]);
     const nonExternalConsoleErrors = consoleErrors.filter(
-      (e) => !e.includes("fonts.googleapis.com") && !e.includes("fonts.gstatic.com") && !e.includes("img.shields.io")
+      (e) =>
+        !e.includes("fonts.googleapis.com") &&
+        !e.includes("fonts.gstatic.com") &&
+        !e.includes("img.shields.io") &&
+        // The raw.githubusercontent fallback is a third-party origin the page only
+        // touches when its same-origin bundle is unavailable; a transient 5xx there
+        // is handled by the page's own fallback and must not fail the run.
+        !(
+          e.includes("Failed to load resource") &&
+          /status of 5\d\d/.test(e) &&
+          e.includes("raw.githubusercontent.com/mjyoke1111/gphotos-ultimate/main/patches-bundle.json")
+        )
     );
     expect(nonExternalConsoleErrors, "No runtime console errors").toEqual([]);
   });
