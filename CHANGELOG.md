@@ -1,3 +1,9 @@
+## [1.3.0](https://github.com/mjyoke1111/gphotos-ultimate/compare/v1.2.2...v1.3.0) (2026-12-27)
+
+### ✨ New Features
+
+* **Google Photos - Release:** sign bundles with Silo key and fan out releases to all stores ([4fdbc24](https://github.com/mjyoke1111/gphotos-ultimate/commit/4fdbc247c4a0980465afd8975844b9314e15a85d))
+
 ## [1.2.2](https://github.com/mjyoke1111/gphotos-ultimate/compare/v1.2.1...v1.2.2) (2026-12-20)
 
 ### 🐛 Bug Fixes
