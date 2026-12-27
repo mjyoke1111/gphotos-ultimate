@@ -50,4 +50,9 @@ This repository signs its bundles with a dedicated **Silo Morphe signing key** (
 
 - App label inside `patches-list.json` is **Google Photos** with this repository as the source.
 - Select this repository as the same-named Google Photos source (`Morphe Manager → Sources → Add remote`)
-  when patching. The **Update** badge on a patched app follows the source that patched it.
+  when patching. The **Update** badge on a patched app follows the source that patched it: remove or
+  disable any other Google Photos source, then re-patch from GPhotos Ultimate once.
+- Obtainium and Komi Store identify apps by package and update from the URL saved on the app entry.
+  Remove any old entry that points at another Google Photos patch source, then add this repository's
+  Obtainium link. APK updates arrive once a release carries an installable `.apk` asset; releases
+  currently ship `.mpp` bundles only.
