@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -36,20 +37,43 @@ public final class ComfortCleanupScreen {
         scroll.addView(layout);
 
         TextView intro = MorpheUiPrimitives.bodyTv(activity,
-                "Toggle noisy surfaces off individually. Disabling any switch removes the override cleanly so stock Google Photos returns.",
+                "Enable the master switch to edit and apply filters. Turning it off restores stock surfaces without clearing your individual choices.",
                 12.5f, theme.textSecondary);
         layout.addView(intro, MorpheUiPrimitives.margins(
                 MorpheUiPrimitives.lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT),
                 0, 0, 0, MorpheUiPrimitives.dp(d, 10)));
 
-        for (String[] row : DECLUTTER_FLAGS) {
-            MorpheUiPrimitives.addSwitchRow(activity, layout, d, theme, row[0], row[1],
+        boolean masterEnabled = ComfortCleanup.isEnabled(activity);
+        Switch[] childSwitches = new Switch[DECLUTTER_FLAGS.length];
+        Switch masterSwitch = MorpheUiPrimitives.addSwitchRow(activity, layout, d, theme,
+                "Enable Comfort & Cleanup", "Master switch — OFF keeps all Google Photos surfaces stock",
+                masterEnabled, 8,
+                checked -> {
+                    ComfortCleanup.setEnabled(activity, checked);
+                    for (Switch childSwitch : childSwitches) {
+                        if (childSwitch != null) {
+                            childSwitch.setEnabled(checked);
+                            childSwitch.setAlpha(checked ? 1f : 0.45f);
+                        }
+                    }
+                    if (onUpdated != null) onUpdated.run();
+                });
+
+        for (int i = 0; i < DECLUTTER_FLAGS.length; i++) {
+            String[] row = DECLUTTER_FLAGS[i];
+            childSwitches[i] = MorpheUiPrimitives.addSwitchRow(activity, layout, d, theme, row[0], row[1],
                     ComfortCleanup.isQuiet(activity, row[2]), 8,
-                    checked -> ComfortCleanup.setQuiet(activity, row[2], checked));
+                    checked -> {
+                        ComfortCleanup.setQuiet(activity, row[2], checked);
+                        if (onUpdated != null) onUpdated.run();
+                    });
+            childSwitches[i].setEnabled(masterEnabled);
+            childSwitches[i].setAlpha(masterEnabled ? 1f : 0.45f);
         }
 
         MorpheUiPrimitives.createM3ActionDialog(activity, "Comfort & Cleanup", scroll, "Reset All", () -> {
             ComfortCleanup.clearAll(activity);
+            masterSwitch.setChecked(false);
             Toast.makeText(activity, "All Comfort & Cleanup overrides cleared (stock restored)", Toast.LENGTH_SHORT).show();
             if (onUpdated != null) onUpdated.run();
         }, false).show();

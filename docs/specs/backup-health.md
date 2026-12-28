@@ -1,6 +1,6 @@
 # Backup Health
 
-> Morphe Settings section for backup observability and repair. Default: OFF.
+> Morphe Settings section for backup observability and repair. Patch selection: included by default. Runtime master switch: OFF until enabled in Morphe Settings.
 >
 > Shipping split: **v1.0.0** ships the observability half (**Backup Health** toggle, classified error console from the existing `MORPHE_BACKUP` log path, plus the read-only **Pipeline & Storage Ledger** self-check). Item-level retry, upload schedule gate, and queue priority require hooks into the per-item upload pipeline and land in **v1.x** (note: Full-Speed Background Network ships its own independent time-window transfer scheduler in `v1.0.0`).
 

@@ -28,6 +28,10 @@ public final class FlagSnapshotScreen {
     private FlagSnapshotScreen() {}
 
     public static void showSnapshotsDialog(Activity activity, Theme theme) {
+        if (activity == null || !FlagSnapshotManager.isEnabled(activity)) {
+            if (activity != null) Toast.makeText(activity, "Enable Flag Snapshots & Diff in Morphe Settings first", Toast.LENGTH_SHORT).show();
+            return;
+        }
         float d = activity.getResources().getDisplayMetrics().density;
         List<FlagSnapshotManager.SavedSnapshot> snapshots = FlagSnapshotManager.listSnapshots(activity);
         final Dialog[] dialogRef = new Dialog[1];

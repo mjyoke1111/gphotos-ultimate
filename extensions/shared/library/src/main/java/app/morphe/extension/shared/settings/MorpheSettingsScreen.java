@@ -328,12 +328,6 @@ public final class MorpheSettingsScreen {
             addPrefRow(activity, g, d, theme, "quantum_gm_ic_auto_awesome_vd_theme_24", MaterialVectorDrawable.TYPE_PRESETS,
                     "Curated Presets", "Apply recommended configurations (Ultra Pixel, Modern UI)", theme.primary,
                     () -> PhenotypeFlagManager.showCuratedPresetsDialog(activity, null));
-            if (FlagSnapshotManager.isPatchIncluded()) {
-                addSectionDivider(activity, g, d, theme);
-                addPrefRow(activity, g, d, theme, "quantum_gm_ic_history_vd_theme_24", MaterialVectorDrawable.TYPE_CLIPBOARD,
-                        "Flag Snapshots & Diff", "Save, diff with risk labels, and roll back Phenotype flag experiments in one tap",
-                        theme.primary, () -> FlagSnapshotScreen.showSnapshotsDialog(activity, theme));
-            }
             addSectionDivider(activity, g, d, theme);
             addPrefRow(activity, g, d, theme, "quantum_gm_ic_restore_vd_theme_24", MaterialVectorDrawable.TYPE_RESTART,
                     "Reset All Flag Overrides", "Clear custom phenotype flags and restore stock app defaults",
@@ -343,6 +337,28 @@ public final class MorpheSettingsScreen {
                                 Toast.makeText(activity, "Flag overrides reset! Force close Photos to apply.", Toast.LENGTH_LONG).show();
                                 if (onBack != null) onBack.run();
                             })));
+        }
+
+        if (FlagSnapshotManager.isPatchIncluded()) {
+            LinearLayout g = startSection(activity, content, d, theme, "Flag Snapshots & Diff");
+            addSwitchRow(activity, g, d, theme, "quantum_gm_ic_history_vd_theme_24", MaterialVectorDrawable.TYPE_CLIPBOARD,
+                    "Enable Flag Snapshots & Diff", "Master switch for local flag snapshots, import, diff, and rollback",
+                    FlagSnapshotManager.isEnabled(activity), c -> {
+                        FlagSnapshotManager.setEnabled(activity, c);
+                        Toast.makeText(activity, c ? "Flag Snapshots & Diff: ON" : "Flag Snapshots & Diff: OFF", Toast.LENGTH_SHORT).show();
+                    });
+            addSectionDivider(activity, g, d, theme);
+            addPrefRow(activity, g, d, theme, "quantum_gm_ic_history_vd_theme_24", MaterialVectorDrawable.TYPE_CLIPBOARD,
+                    "Manage Flag Snapshots", FlagSnapshotManager.isEnabled(activity)
+                            ? "Save, diff with risk labels, and roll back Phenotype flag experiments in one tap"
+                            : "Enable Flag Snapshots & Diff to manage local snapshots",
+                    theme.primary, () -> {
+                        if (!FlagSnapshotManager.isEnabled(activity)) {
+                            Toast.makeText(activity, "Enable Flag Snapshots & Diff first", Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+                        FlagSnapshotScreen.showSnapshotsDialog(activity, theme);
+                    });
         }
 
         // 3. Toolkit & Media Management

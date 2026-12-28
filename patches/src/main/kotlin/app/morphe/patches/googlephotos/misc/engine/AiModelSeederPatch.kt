@@ -24,27 +24,23 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 val aiModelSeederPatch = bytecodePatch(
     name = "Auto-download AI models",
     description = "Auto-seeds Gemini Nano, Magic Eraser, and MDD editing models so on-device AI tools " +
-        "work without Play Store MDD waits. Leave off for stock on-demand downloads, or enable with " +
-        "bypass mode for manual control in Morphe Settings.",
-    default = false,
+        "work without Play Store MDD waits. Automatic downloads are controlled by the in-app switch, " +
+        "which defaults OFF; stock ModelDownloadManager behavior is preserved by default.",
+    default = true,
 ) {
     compatibleWith(AppCompatibilities.GOOGLE_PHOTOS)
     dependsOn(settingsPatch)
 
     val bypassAutoDownloadOption = booleanOption(
         key = "bypass-auto-download",
-        default = false,
-        title = "Bypass auto-download (manual only)",
-        description = "Skip automatic background downloads and ModelDownloadManager overrides on startup, " +
-            "keeping AI & ML Model Manager available in Morphe Settings for manual installs.",
+        default = true,
+        title = "Keep stock ModelDownloadManager behavior",
+        description = "Skip build-time ModelDownloadManager readiness overrides. Automatic model seeding " +
+            "remains controlled by the in-app Auto-download AI models switch.",
     )
 
     execute {
         val bypassAutoDownload = bypassAutoDownloadOption.value == true
-        mutableClassDefBy("Lapp/morphe/extension/shared/patches/PhotosModelSeeder;").apply {
-            methods.firstOrNull { it.name == "isBypassAutoDownload" }
-                ?.returnEarly(bypassAutoDownload)
-        }
         // 1. Model Readiness Gates
         HomeActivityOnCreateFingerprint.method.addInstructions(
             0,
