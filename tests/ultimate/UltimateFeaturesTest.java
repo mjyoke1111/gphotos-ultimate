@@ -31,6 +31,15 @@ public final class UltimateFeaturesTest {
         }
     }
 
+    private static void checkPatchDefault(String source, String patchName, boolean expected) {
+        int start = source.indexOf("name = \"" + patchName + "\"");
+        check(start >= 0, "patch definition exists: " + patchName);
+        int end = source.indexOf(") {", start);
+        check(end > start, "patch definition closes: " + patchName);
+        check(source.substring(start, end).contains("default = " + expected + ","),
+                patchName + " patch selection default must be " + expected);
+    }
+
     private static void testFullSpeedSchedule() {
         // 1. Normalization
         check(FullSpeedSchedule.normalizeMinutes(0) == 0, "normalize 0");
@@ -182,6 +191,42 @@ public final class UltimateFeaturesTest {
         check(settingsScreen.contains("mjyoke1111/gphotos-ultimate"), "MorpheSettingsScreen GITHUB_URL must point to gphotos-ultimate");
         check(settingsScreen.contains("Full-Speed Background Network"), "MorpheSettingsScreen must expose Full-Speed Background Network");
         check(settingsScreen.contains("Flag Snapshots"), "MorpheSettingsScreen must expose Developer Flag Snapshots");
+        check(settingsScreen.contains("FlagSnapshotManager.setEnabled(activity, c)"),
+                "MorpheSettingsScreen must expose the Flag Snapshots master switch");
+
+        String extrasPatches = Files.readString(
+                repoDir.resolve("patches/src/main/kotlin/app/morphe/patches/googlephotos/misc/extras/UltimateExtrasPatches.kt"),
+                StandardCharsets.UTF_8);
+        checkPatchDefault(extrasPatches, "Full-Speed Background Network", true);
+        checkPatchDefault(extrasPatches, "Backup Health & Pipeline Ledger", true);
+        checkPatchDefault(extrasPatches, "Storage Rescue Planner", true);
+        checkPatchDefault(extrasPatches, "Library Power", true);
+        checkPatchDefault(extrasPatches, "Comfort & Cleanup", true);
+        checkPatchDefault(extrasPatches, "Flag Snapshots & Diff", true);
+
+        String aiModelPatch = Files.readString(
+                repoDir.resolve("patches/src/main/kotlin/app/morphe/patches/googlephotos/misc/engine/AiModelSeederPatch.kt"),
+                StandardCharsets.UTF_8);
+        checkPatchDefault(aiModelPatch, "Auto-download AI models", true);
+        int bypassOptionStart = aiModelPatch.indexOf("key = \"bypass-auto-download\"");
+        int bypassOptionEnd = aiModelPatch.indexOf(")", bypassOptionStart);
+        check(bypassOptionStart >= 0 && bypassOptionEnd > bypassOptionStart
+                        && aiModelPatch.substring(bypassOptionStart, bypassOptionEnd).contains("default = true"),
+                "AI model patch must preserve stock ModelDownloadManager behavior by default");
+        String modelSeeder = Files.readString(
+                repoDir.resolve("extensions/shared/library/src/main/java/app/morphe/extension/shared/patches/PhotosModelSeeder.java"),
+                StandardCharsets.UTF_8);
+        check(modelSeeder.contains("if (context == null || !isAutoDownloadEnabled(context)) return;")
+                        && modelSeeder.contains("if (!forceDownload && !isAutoDownloadEnabled(context)) return;"),
+                "AI model auto-download must not start background work while its in-app switch is OFF");
+        check(modelSeeder.contains("getDefaultAutoDownload() { return false; }"),
+                "AI model auto-download must default OFF even though its patch is included by default");
+        check(modelSeeder.contains("if (enabled) enableAndEnsureSeeded(context);"),
+                "Enabling AI model auto-download in-app must start the seeder");
+        String brandingPatch = Files.readString(
+                repoDir.resolve("patches/src/main/kotlin/app/morphe/patches/googlephotos/branding/CustomBrandingPatch.kt"),
+                StandardCharsets.UTF_8);
+        checkPatchDefault(brandingPatch, "Custom branding", false);
 
         String verifyScript = Files.readString(repoDir.resolve("scripts/verify-bindings.sh"), StandardCharsets.UTF_8);
         check(!verifyScript.contains("/home/akashsriram/"), "verify-bindings.sh must not hardcode developer paths");
@@ -227,6 +272,17 @@ public final class UltimateFeaturesTest {
                 StandardCharsets.UTF_8);
         check(snapManager.contains("importSnapshotJson("),
                 "FlagSnapshotManager must support validated JSON import");
+        check(snapManager.contains("PREF_KEY_ENABLED") && snapManager.contains("getBoolean(PREF_KEY_ENABLED, false)"),
+                "FlagSnapshotManager must default OFF until its in-app master switch is enabled");
+        check(snapManager.contains("if (!isEnabled(context)) return null;")
+                        && snapManager.contains("if (!isEnabled(context)) return list;")
+                        && snapManager.contains("!isEnabled(context) || snapshot == null"),
+                "FlagSnapshotManager must gate snapshot operations while its master switch is OFF");
+        String snapScreen = Files.readString(
+                repoDir.resolve("extensions/shared/library/src/main/java/app/morphe/extension/shared/patches/developer/FlagSnapshotScreen.java"),
+                StandardCharsets.UTF_8);
+        check(snapScreen.contains("!FlagSnapshotManager.isEnabled(activity)"),
+                "FlagSnapshotScreen must refuse entry while its master switch is OFF");
 
         String rescueManager = Files.readString(
                 repoDir.resolve("extensions/shared/library/src/main/java/app/morphe/extension/shared/patches/storage/StorageRescueManager.java"),
@@ -241,6 +297,22 @@ public final class UltimateFeaturesTest {
                 StandardCharsets.UTF_8);
         check(libraryManager.contains("PREF_KEY_ENABLED") && libraryManager.contains("getBoolean(PREF_KEY_ENABLED, false)"),
                 "LibraryPowerManager must default OFF (stock-first)");
+
+        String comfortManager = Files.readString(
+                repoDir.resolve("extensions/shared/library/src/main/java/app/morphe/extension/shared/patches/comfort/ComfortCleanup.java"),
+                StandardCharsets.UTF_8);
+        check(comfortManager.contains("PREF_KEY_ENABLED") && comfortManager.contains("getBoolean(PREF_KEY_ENABLED, false)"),
+                "ComfortCleanup must default OFF until its in-app master switch is enabled");
+        check(comfortManager.contains("if (settings.getBoolean(PREF_KEY_ENABLED, false))")
+                        && comfortManager.contains("flagsEdit.remove(flag)"),
+                "ComfortCleanup must apply Phenotype overrides only while its master switch is ON");
+        String comfortScreen = Files.readString(
+                repoDir.resolve("extensions/shared/library/src/main/java/app/morphe/extension/shared/patches/comfort/ComfortCleanupScreen.java"),
+                StandardCharsets.UTF_8);
+        check(comfortScreen.contains("Enable Comfort & Cleanup"),
+                "ComfortCleanupScreen must expose its in-app master switch");
+        check(comfortScreen.contains("childSwitches[i].setEnabled(masterEnabled)"),
+                "ComfortCleanupScreen must disable individual filters while the master switch is OFF");
 
         check(settingsScreen.contains("Storage Rescue Planner"), "MorpheSettingsScreen must expose Storage Rescue Planner");
         check(settingsScreen.contains("Smart Views & Date Audit"), "MorpheSettingsScreen must expose Library Power");

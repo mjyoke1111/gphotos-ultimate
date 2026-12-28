@@ -1,6 +1,6 @@
 # Comfort & Cleanup
 
-> Reversible declutter layer for Google Photos. **v1.0.0** ships 7 Phenotype-backed declutter filters inside a Material 3 sheet (`Quiet Google Photos`); view-hook suppression for Google One upsells, print-store ads, and Memories categories lands in **v1.x**. Default: OFF.
+> Reversible declutter layer for Google Photos. **v1.0.0** ships 7 Phenotype-backed declutter filters inside a Material 3 sheet (`Quiet Google Photos`); view-hook suppression for Google One upsells, print-store ads, and Memories categories lands in **v1.x**. Patch selection: included by default. Runtime master switch: OFF until enabled in Morphe Settings.
 
 ## Problem
 
@@ -38,6 +38,8 @@ New section header **Comfort & Cleanup**, inserted after **Interface & Navigatio
 | 8 | action | **What was hidden** | Counts per surface since install; reset counter | — |
 
 Rows 2–5 are children of the master switch and render greyed out and non-interactive while it is OFF. The master switch itself does not change any behaviour unless at least one child is ON; the subtitle says `No changes yet — pick what to hide` in that state.
+
+The patch is selected by default, but the runtime master switch remains OFF for new installs. Individual filter selections are stored separately from Phenotype overrides: switching the master OFF removes the active overrides and restores stock surfaces without clearing the user's selections. Existing per-flag overrides are migrated once; previously selected filters remain enabled for those users, while a fresh install starts with the master OFF.
 
 Memories categories screen: a checkbox list of category names as the app displays them, grouped (`Trips`, `People & pets`, `Then and now`, `Themed`, `Collages & animations`, `Best of`), each with a plain description and the internal identifier shown in small text only when **Developer Mode** is ON. Unchecking a category removes it from the Memories feed and from its notification channel; it never deletes existing memories.
 

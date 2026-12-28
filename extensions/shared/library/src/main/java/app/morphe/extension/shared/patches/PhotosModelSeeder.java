@@ -82,8 +82,7 @@ public final class PhotosModelSeeder {
         return cachedExpectedCount;
     }
 
-    public static boolean isBypassAutoDownload() { return false; }
-    public static boolean getDefaultAutoDownload() { return !isBypassAutoDownload(); }
+    public static boolean getDefaultAutoDownload() { return false; }
     public static boolean isAutoDownloadEnabled() { return isAutoDownloadEnabled(Utils.getContextOrNull()); }
 
     public static boolean isAutoDownloadEnabled(Context context) {
@@ -101,6 +100,7 @@ public final class PhotosModelSeeder {
         if (context == null) return;
         try { context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putBoolean(PREF_KEY_AUTO_DOWNLOAD_MODELS, enabled).commit(); }
         catch (Throwable t) { Logger.printException(() -> "Failed saving auto-download pref", t); }
+        if (enabled) enableAndEnsureSeeded(context);
         if (!enabled) try {
             File dir = new File(context.getFilesDir(), MDD_MODELS_REL_PATH);
             if (dir.exists() && countModelsInDir(dir) == 0) CdnAssetDownloader.unlockOwnerDirectory(dir);
@@ -178,18 +178,18 @@ public final class PhotosModelSeeder {
     }
 
     public static void ensureManifestsFast(Context context) {
-        if (context == null || context.getPackageName() == null || !context.getPackageName().contains("photos")) return;
+        if (context == null || !isAutoDownloadEnabled(context) || context.getPackageName() == null || !context.getPackageName().contains("photos")) return;
         try {
             String pkg = context.getPackageName(); File dir = new File(context.getFilesDir(), MDD_MODELS_REL_PATH);
             purgeGpuModelsIfUnsupported(dir);
-            if (!isAutoDownloadEnabled(context) && countModelsInDir(dir) == 0) { if (dir.exists()) CdnAssetDownloader.unlockOwnerDirectory(dir); return; }
             File prefsDir = new File(context.getApplicationInfo().dataDir, SHARED_PREFS_DIR_NAME);
             if (!manifestsReady(prefsDir, pkg)) { CdnAssetDownloader.unlockOwnerDirectory(prefsDir); injectManifests(prefsDir, pkg); }
         } catch (Throwable ignored) {}
     }
 
     public static void enableAndEnsureSeeded(Context context) {
-        isModelPatchEnabled = true; if (context == null) return;
+        isModelPatchEnabled = true;
+        if (context == null || !isAutoDownloadEnabled(context)) return;
         Context app = context.getApplicationContext() != null ? context.getApplicationContext() : context;
         installMddCrashGuard(); ensureManifestsFast(app);
         startBgWorker("PhotosModelSeederInit", () -> ensureSeeded(app));
@@ -211,6 +211,7 @@ public final class PhotosModelSeeder {
         if ((!isModelPatchEnabled && !forceDownload) || context == null) return;
         String pkg = context.getPackageName();
         if (pkg == null || !pkg.contains("photos") || (isSeeded && !forceDownload)) return;
+        if (!forceDownload && !isAutoDownloadEnabled(context)) return;
         synchronized (LOCK) {
             if (isSeeded && !forceDownload) return;
             try {
@@ -218,10 +219,6 @@ public final class PhotosModelSeeder {
                 File modelsDir = new File(context.getFilesDir(), MDD_MODELS_REL_PATH);
                 purgeGpuModelsIfUnsupported(modelsDir);
                 if (StoryFontResolver.isPatchIncluded()) StoryFontResolver.ensureFontsAsync(context);
-                if (!forceDownload && !isAutoDownloadEnabled(context)) {
-                    if (modelsDir.exists() && countModelsInDir(modelsDir) == 0) CdnAssetDownloader.unlockOwnerDirectory(modelsDir);
-                    return;
-                }
                 if (!manifestsReady(prefsDir, pkg)) { CdnAssetDownloader.unlockOwnerDirectory(prefsDir); injectManifests(prefsDir, pkg); }
                 if (getExpectedModelCount() > 0 && countModelsInDir(modelsDir) >= getExpectedModelCount() && !hasZeroByteFiles(modelsDir)) {
                     isSeeded = true; return;

@@ -1,6 +1,6 @@
 # Full-Speed Background Network Engine
 
-> Opt-in Morphe Settings section that prevents Android from throttling Google Photos uploads and downloads when the app is unfocused or the screen is off, with one-tap Timed Boost (1h / 3h), a broadcast Stop Boost notification action, a configurable time-window schedule, and safety guards. Ships in v1.0.0 (v2 enhancements in v1.1.0). Default: OFF.
+> Opt-in Morphe Settings section that prevents Android from throttling Google Photos uploads and downloads when the app is unfocused or the screen is off, with one-tap Timed Boost (1h / 3h), a broadcast Stop Boost notification action, a configurable time-window schedule, and safety guards. Ships in v1.0.0 (v2 enhancements in v1.1.0). Patch selection: included by default. Runtime master switch: OFF until enabled in Morphe Settings.
 
 ## Problem
 

@@ -27,12 +27,22 @@ public final class FlagSnapshotManager {
     /** Rewritten to `true` at patch time when the matching patch is applied. */
     public static boolean isPatchIncluded() { return false; }
 
+    public static final String PREF_KEY_ENABLED = "morphe_flag_snapshots_enabled";
+
     private static final String SNAPSHOT_DIR = "morphe_flag_snapshots";
     private static final int MAX_SNAPSHOTS = 15;
     private static final int MAX_SNAPSHOT_BYTES = 2 * 1024 * 1024;
     private static final int MAX_LABEL_LENGTH = 80;
 
     private FlagSnapshotManager() {}
+
+    public static boolean isEnabled(Context context) {
+        return context != null && LocalLibraryIndex.morphePrefs(context).getBoolean(PREF_KEY_ENABLED, false);
+    }
+
+    public static void setEnabled(Context context, boolean enabled) {
+        if (context != null) LocalLibraryIndex.morphePrefs(context).edit().putBoolean(PREF_KEY_ENABLED, enabled).apply();
+    }
 
     public static final class SavedSnapshot {
         public final File file;
@@ -49,7 +59,7 @@ public final class FlagSnapshotManager {
     }
 
     public static SavedSnapshot saveSnapshot(Context context, String label) {
-        if (context == null) return null;
+        if (!isEnabled(context)) return null;
         try {
             long now = System.currentTimeMillis();
             String safeLabel = (label != null && !label.trim().isEmpty())
@@ -65,7 +75,7 @@ public final class FlagSnapshotManager {
     }
 
     public static SavedSnapshot importSnapshotJson(Context context, String rawJson) {
-        if (context == null || rawJson == null || rawJson.length() > MAX_SNAPSHOT_BYTES) return null;
+        if (!isEnabled(context) || rawJson == null || rawJson.length() > MAX_SNAPSHOT_BYTES) return null;
         String trimmed = rawJson.trim();
         if (trimmed.isEmpty() || trimmed.getBytes(StandardCharsets.UTF_8).length > MAX_SNAPSHOT_BYTES
                 || !trimmed.startsWith("{") || !trimmed.endsWith("}")) return null;
@@ -123,7 +133,7 @@ public final class FlagSnapshotManager {
 
     public static List<SavedSnapshot> listSnapshots(Context context) {
         List<SavedSnapshot> list = new ArrayList<>();
-        if (context == null) return list;
+        if (!isEnabled(context)) return list;
         try {
             File d = dir(context);
             File[] files = d.exists() ? d.listFiles((f, n) -> n.startsWith("snap_") && n.endsWith(".json")) : null;
@@ -141,12 +151,12 @@ public final class FlagSnapshotManager {
     }
 
     public static FlagSnapshotCodec.Diff diffAgainstCurrent(Context context, FlagSnapshotCodec.Snapshot snapshot) {
-        return (context == null || snapshot == null) ? new FlagSnapshotCodec.Diff()
+        return (!isEnabled(context) || snapshot == null) ? new FlagSnapshotCodec.Diff()
                 : FlagSnapshotCodec.diff(snapshot.flags, PhenotypeFlagManager.getPrefs(context).getAll());
     }
 
     public static int restoreSnapshot(Context context, FlagSnapshotCodec.Snapshot snapshot) {
-        if (context == null || snapshot == null) return 0;
+        if (!isEnabled(context) || snapshot == null) return 0;
         SharedPreferences prefs = PhenotypeFlagManager.getPrefs(context);
         SharedPreferences.Editor editor = prefs.edit();
         for (String k : prefs.getAll().keySet()) {
