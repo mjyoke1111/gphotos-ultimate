@@ -29,7 +29,9 @@ import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringRefere
 import org.w3c.dom.Element
 
 internal const val EXTENSION_CLASS_DESCRIPTOR = "Lapp/morphe/extension/shared/patches/GmsCoreSupportPatch;"
-internal const val GMS_CORE_VENDOR_GROUP_ID = "app.revanced"
+private const val OLD_MICROG_ACTIVITY_CLASS_NAME = "app.morphe.extension.shared.patches.OldMicroGActivity"
+/** Package name prefix of Morphe MicroG 8.0 and later. Older versions use "app.revanced". */
+internal const val GMS_CORE_VENDOR_GROUP_ID = "app.morphe"
 
 object PackageNameConfig {
     var useOfficialPackageName: Boolean = false
@@ -59,8 +61,8 @@ fun gmsCoreSupportPatch(
     finalizeBlock: BytecodePatchContext.() -> Unit = {},
     block: BytecodePatchBuilder.() -> Unit = {},
 ) = bytecodePatch(
-    name = "GmsCore support",
-    description = "Enables GmsCore / MicroG support and renames package for non-root installs. " +
+    name = "MicroG support",
+    description = "Enables Morphe MicroG support and renames package for non-root installs. " +
         "Leave enabled for standard non-root installs; disable only for rooted system installs using genuine Google Play Services.",
     default = true,
 ) {
@@ -364,7 +366,8 @@ fun gmsCoreSupportResourcePatch(
     block: ResourcePatchBuilder.() -> Unit = {},
 ) = resourcePatch {
     execute {
-        val gmsPkgElement = "<package android:name=\"$GMS_CORE_VENDOR_GROUP_ID.android.gms\"/>"
+        val gmsPkgElement = "<package android:name=\"$GMS_CORE_VENDOR_GROUP_ID.android.gms\"/>" +
+            "<package android:name=\"app.revanced.android.gms\"/>"
         val manifest = get("AndroidManifest.xml")
         val replaced = manifest.readText().replace("com.google.android.c2dm", "$GMS_CORE_VENDOR_GROUP_ID.android.c2dm")
         manifest.writeText(
@@ -381,12 +384,18 @@ fun gmsCoreSupportResourcePatch(
             listOf(
                 "$GMS_CORE_VENDOR_GROUP_ID.android.gms.SPOOFED_PACKAGE_NAME" to fromPackageName,
                 "$GMS_CORE_VENDOR_GROUP_ID.android.gms.SPOOFED_PACKAGE_SIGNATURE" to spoofedPackageSignature,
-                "app.revanced.MICROG_PACKAGE_NAME" to "$GMS_CORE_VENDOR_GROUP_ID.android.gms",
             ).forEach { (k, v) ->
                 appNode.adoptChild("meta-data") {
                     setAttribute("android:name", k)
                     setAttribute("android:value", v)
                 }
+            }
+            appNode.adoptChild("activity") {
+                setAttribute("android:name", OLD_MICROG_ACTIVITY_CLASS_NAME)
+                setAttribute("android:exported", "false")
+                setAttribute("android:excludeFromRecents", "true")
+                setAttribute("android:noHistory", "true")
+                setAttribute("android:theme", "@android:style/Theme.Translucent.NoTitleBar")
             }
             val manifestNode = document.getElementsByTagName("manifest").item(0)
             val perms = document.getElementsByTagName("uses-permission")

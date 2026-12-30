@@ -203,7 +203,7 @@ public final class SessionLogManager {
     private static String checkGmsCoreStatus() {
         if (sContext == null) return "Context not available";
         PackageManager pm = sContext.getPackageManager();
-        for (String pkg : new String[]{"app.revanced.android.gms", "com.google.android.gms", "org.microg.gms.core"}) {
+        for (String pkg : new String[]{"app.morphe.android.gms", "app.revanced.android.gms", "com.google.android.gms", "org.microg.gms.core"}) {
             try {
                 PackageInfo pi = pm.getPackageInfo(pkg, 0);
                 boolean loc = pm.checkPermission(android.Manifest.permission.ACCESS_FINE_LOCATION, pkg) == PackageManager.PERMISSION_GRANTED;

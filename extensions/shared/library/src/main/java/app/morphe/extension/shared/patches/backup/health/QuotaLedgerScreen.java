@@ -136,9 +136,12 @@ public final class QuotaLedgerScreen {
                 || (DeviceSpoofHelper.isStorageSaver() && policy == 1);
         lines.add((aligned ? "[PASS] " : "[WARN] ") + "Storage policy alignment: " + policyLabel);
 
-        boolean gmsPresent = isPackageInstalled(context, "app.revanced.android.gms")
+        boolean gmsPresent = isPackageInstalled(context, "app.morphe.android.gms")
                 || isPackageInstalled(context, "com.google.android.gms");
-        lines.add((gmsPresent ? "[PASS] " : "[FAIL] ") + "GmsCore / Play Services: " + (gmsPresent ? "Detected" : "Missing"));
+        boolean legacyMicroG = !gmsPresent && isPackageInstalled(context, "app.revanced.android.gms");
+        lines.add((gmsPresent ? "[PASS] " : (legacyMicroG ? "[WARN] " : "[FAIL] "))
+                + "MicroG / Play Services: "
+                + (gmsPresent ? "Detected" : (legacyMicroG ? "Legacy 7.x (upgrade to Morphe MicroG 8.0+)" : "Missing")));
 
         boolean bindingsReady = ToolkitBindings.getServiceLocatorClass() != null
                 && !ToolkitBindings.getServiceLocatorClass().isEmpty();

@@ -73,7 +73,7 @@
 
 1. **Add Source to Morphe Manager** — Tap **[Add to Morphe Manager](https://morphe.software/add-source?github=mjyoke1111/gphotos-ultimate&name=GPhotos%20Ultimate)** (or paste `https://mjyoke1111.github.io/gphotos-ultimate/patches-bundle.json` inside **Morphe Manager → Settings → Sources → Add GitHub repo: `mjyoke1111/gphotos-ultimate`**).
 2. **Select Stock Google Photos &amp; Patches** — Target Google Photos `8.0.0.1011730683` through `8.4.0`. Core backup, GmsCore, toolkit, privacy, and USB scanning defaults stay enabled; toggle any of the **6 opt-in Ultimate patches** (`Full-Speed Background Network`, `Backup Health & Pipeline Ledger`, `Storage Rescue Planner`, `Library Power`, `Comfort & Cleanup`, `Flag Snapshots & Diff`) or install them all cleanly.
-3. **Install &amp; Verify Checksums** — Install alongside **[Morphe MicroG-RE](https://github.com/MorpheApp/MicroG-RE/releases)** (`7.5.0`, non-root) or disable `GmsCore support` for rooted native Play Services, then open **Google Photos → Settings → Morphe Settings**. Every release ships `SHA256SUMS` and GitHub build provenance:
+3. **Install &amp; Verify Checksums** — Install alongside **[Morphe MicroG](https://github.com/MorpheApp/MicroG-RE/releases)** (`8.0.0`, non-root) or disable `MicroG support` for rooted native Play Services, then open **Google Photos → Settings → Morphe Settings**. Every release ships `SHA256SUMS` and GitHub build provenance:
 
 ```bash
 curl -fsSLO https://github.com/mjyoke1111/gphotos-ultimate/releases/download/v1.2.1/patches-1.2.1.mpp
@@ -120,7 +120,7 @@ gh attestation verify patches-1.2.1.mpp --repo mjyoke1111/gphotos-ultimate
 | **Library Power v1** | On-demand local library audit: Smart Library Views (Screenshots, Messaging Media, Large Videos, Local-Only Unbacked-Up), `&gt;24h` capture-date drift preview across camera/WhatsApp filenames and cached Takeout `.json` sidecars, and atomic `manifest_version: 1` Immich/PhotoPrism JSON export. | `OFF` |
 | **Comfort &amp; Cleanup** | Seven independent, reversible Phenotype declutter switches (Memories Explore lane, Photo Puzzle card, Create hero banner, suggestion chips, Made-For-You promo shelf, Google One avatar ring, Gemini blue aura ring) with 1-tap reset. | `OFF` |
 | **Flag Snapshots &amp; Diff** | Timestamped JSON backups of Phenotype overrides, live risk-tiered diffs (`Safe UI` · `Feature Gate` · `High Impact`), validated clipboard JSON import/export, and 1-tap experiment rollback. | `OFF` |
-| **Full 16 MGP Core (`8.0.0–8.4.0`)** | Live-switchable Pixel XL / Pixel 5 / Original Device spoofing + Exynos encoder fix, decoupled DCIM &amp; upload-photos-only toggle, timeline folder filter, local Creation exporter, Native Media Toolkit v3.3.0, USB/SAF `&gt;200 MB` media scanner, share link &amp; lossless EXIF/GPS scrubber, telemetry stripping, AMOLED black theme, AI model seeding, and GmsCore support. | Stock MGP |
+| **Full 16 MGP Core (`8.0.0–8.4.0`)** | Live-switchable Pixel XL / Pixel 5 / Original Device spoofing + Exynos encoder fix, decoupled DCIM &amp; upload-photos-only toggle, timeline folder filter, local Creation exporter, Native Media Toolkit v3.3.0, USB/SAF `&gt;200 MB` media scanner, share link &amp; lossless EXIF/GPS scrubber, telemetry stripping, AMOLED black theme, AI model seeding, and MicroG support. | Stock MGP |
 
 ---
 

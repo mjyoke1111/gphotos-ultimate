@@ -17,13 +17,14 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.SafeLog;
+import app.morphe.extension.shared.patches.GmsCoreSupportPatch;
 import app.morphe.extension.shared.settings.MorpheUiPrimitives;
 
 /** Maps, MicroG location-source bridge, and CurrentLocationMixin runtime support. */
 @SuppressLint({"MissingPermission", "NewApi"})
 @SuppressWarnings("unused")
 public class PhotosMapHelper {
-    private static final String TAG = "MorpheLocation", GMS_CORE_PACKAGE_NAME = "app.revanced.android.gms",
+    private static final String TAG = "MorpheLocation", GMS_CORE_PACKAGE_NAME = GmsCoreSupportPatch.getGmsCorePackageName(),
             IFACE_MAP_DELEGATE = "com.google.android.gms.maps.internal.IGoogleMapDelegate",
             IFACE_LOC_SRC = "com.google.android.gms.maps.internal.ILocationSourceDelegate",
             IFACE_LOC_LISTENER = "com.google.android.gms.maps.internal.IOnLocationChangeListener";
