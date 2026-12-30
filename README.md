@@ -27,7 +27,7 @@
 
 <p>
   <a href="https://github.com/mjyoke1111/gphotos-ultimate/releases/latest"><img src="docs/badge-release.svg" alt="Latest Release" /></a>
-  <a href="https://github.com/mjyoke1111/gphotos-ultimate/releases"><img src="docs/badge-downloads.svg" alt="Total Downloads" /></a>
+  <a href="https://github.com/mjyoke1111/gphotos-ultimate/releases"><img src="https://badge-service.mjyoke1111.workers.dev/mjyoke1111/gphotos-ultimate.svg" alt="Total Downloads" /></a>
   <a href="https://github.com/mjyoke1111/gphotos-ultimate/releases/latest"><img src="docs/badge-latest-downloads.svg" alt="Latest Release Downloads" /></a>
   <a href="https://github.com/mjyoke1111/gphotos-ultimate/actions/workflows/ci.yml"><img src="docs/badge-ci.svg" alt="CI Status" /></a>
   <a href="LICENSE"><img src="docs/badge-license.svg" alt="GPL-3.0" /></a>
